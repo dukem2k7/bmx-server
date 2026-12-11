@@ -1,0 +1,78 @@
+# ONE-TIME CLEANUP: removes game files that were accidentally uploaded to the ROOT of the
+# Neocities site (the real game lives in /bmx/ and is not touched). Runs only when this file changes.
+name: One-time cleanup of stray root files
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-root.yml']
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the stray root copies (game-only file names)
+        env:
+          KEY: ${{ secrets.NEOCITIES_API_TOKEN }}
+        run: |
+          for f in \
+            "assets/icons/acct.png" \
+            "assets/icons/bronze.png" \
+            "assets/icons/certificates.png" \
+            "assets/icons/changelog.png" \
+            "assets/icons/controls.png" \
+            "assets/icons/env_basic.png" \
+            "assets/icons/env_bronze.png" \
+            "assets/icons/env_gold.png" \
+            "assets/icons/env_platinum.png" \
+            "assets/icons/env_silver.png" \
+            "assets/icons/erase.png" \
+            "assets/icons/gold.png" \
+            "assets/icons/howtoplay.png" \
+            "assets/icons/keyboard.png" \
+            "assets/icons/language.png" \
+            "assets/icons/lock.png" \
+            "assets/icons/mapselect.png" \
+            "assets/icons/money.png" \
+            "assets/icons/online.png" \
+            "assets/icons/pause.png" \
+            "assets/icons/records.png" \
+            "assets/icons/recovery.png" \
+            "assets/icons/save.png" \
+            "assets/icons/savefile.png" \
+            "assets/icons/server.png" \
+            "assets/icons/settings.png" \
+            "assets/icons/shop.png" \
+            "assets/icons/silver.png" \
+            "assets/icons/sound.png" \
+            "assets/icons/start.png" \
+            "assets/icons/success.png" \
+            "assets/icons/tip.png" \
+            "assets/icons/video.png" \
+            "assets/icons/warning.png" \
+            "assets/textures/grass.jpg" \
+            "assets/textures/green.jpg" \
+            "assets/textures/red.jpg" \
+            "assets/textures/rough.jpg" \
+            "assets/textures/sky.jpg" \
+            "assets/textures/tree.jpg" \
+            "js/game/01-core.js" \
+            "js/game/02-themes.js" \
+            "js/game/03-features.js" \
+            "js/game/04-track.js" \
+            "js/game/05-racers.js" \
+            "js/game/06-input-audio.js" \
+            "js/game/07-riding-ai.js" \
+            "js/game/08-items.js" \
+            "js/game/09-hud.js" \
+            "js/game/10-settings-save.js" \
+            "js/game/11-languages.js" \
+            "js/game/12-changelog.js" \
+            "js/game/13-menus.js" \
+            "js/game/14-briefcase.js" \
+            "js/game/15-profiles.js" \
+            "js/game/16-music-visuals.js" \
+            "js/game/17-online.js" \
+            "js/game/18-loop.js" \
+          ; do
+            r=$(curl -s -X POST -H "Authorization: Bearer $KEY" --data-urlencode "filenames[]=$f" https://neocities.org/api/delete)
+            echo "$f -> $r"
+          done
