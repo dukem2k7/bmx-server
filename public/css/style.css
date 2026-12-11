@@ -1,0 +1,8 @@
+/* VOICE: a 2005 budget PC racer, played in a window. IDEA: the game draws its own HUD and menus.
+   PICTURE: the 3D view itself. COLOUR: whatever the 16-bit framebuffer gives you. TYPE: hard-edged bitmap text.
+   LAYOUT: one 800x600 window, letterboxed in black. */
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#frame{width:800px;height:600px;position:relative;overflow:hidden;background:#000;flex:none;transform-origin:50% 50%}
+#c,#hud{position:absolute;inset:0;width:800px;height:600px;display:block}
