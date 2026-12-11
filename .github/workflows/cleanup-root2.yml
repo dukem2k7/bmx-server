@@ -1,0 +1,18 @@
+# ONE-TIME CLEANUP: removes the js/ and assets/ folders that were accidentally created in the
+# site ROOT on Dec 11 2026 (the game in /bmx/ keeps its own js/ and assets/). Runs only when this file changes.
+name: One-time cleanup of stray root folders
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-root2.yml']
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.NEOCITIES_API_TOKEN }}
+        run: |
+          for f in "js" "assets"; do
+            r=$(curl -s -X POST -H "Authorization: Bearer $KEY" --data-urlencode "filenames[]=$f" https://neocities.org/api/delete)
+            echo "$f -> $r"
+          done
