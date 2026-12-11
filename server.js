@@ -10,10 +10,14 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
-const GAME_FILE = path.join(__dirname, 'public', 'index.html');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const GAME_FILE = path.join(PUBLIC_DIR, 'index.html');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
 const MAPS = ['meadow', 'aztec', 'christmas'];
 const MAX_PLAYERS = 4, MAX_ROOMS = 500, RECONNECT_MS = 25000, MAX_MSG = 2048, MAX_RATE = 60; // msgs per second
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// testing only: add fake network delay to relayed race traffic (milliseconds)
+const SIM_LAG = +process.env.SIM_LAG || 0, SIM_JITTER = +process.env.SIM_JITTER || 0;
 
 // libraries the game imports, served locally
 const LIBS = {
@@ -31,7 +35,7 @@ const server = http.createServer((req, res) => {
   if (url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (url === '/' || url === '/index.html') {
     fs.readFile(GAME_FILE, 'utf8', (err, html) => {
-      if (err) { res.writeHead(500); return res.end('game file missing: put bmxMertra.html at public/index.html'); }
+      if (err) { res.writeHead(500); return res.end('game files missing: put the game folder (index.html, css, js, assets) inside public/'); }
       // load the 3D + physics libraries from this server instead of a public CDN, so everything comes from one address
       for (const [cdn, local] of LIB_SWAP) html = html.split(cdn).join(local);
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
@@ -45,12 +49,12 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' }); res.end(buf);
     });
   }
-  // optional: serve extra files from a folder (local testing without internet access)
-  if (process.env.STATIC_DIR && /^\/[\w./-]+$/.test(url) && !url.includes('..')) {
-    const f = path.join(process.env.STATIC_DIR, url);
+  // the rest of the game: css, js and image files from the public folder
+  if (/^\/[\w./-]+$/.test(url) && !url.includes('..')) {
+    const f = path.join(PUBLIC_DIR, url);
     return fs.readFile(f, (err, buf) => {
-      if (err) { res.writeHead(404); return res.end('not found'); }
-      res.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); res.end(buf);
+      if (err) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not found'); }
+      res.writeHead(200, { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(buf);
     });
   }
   res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found');
@@ -157,9 +161,12 @@ wss.on('connection', ws => {
         broadcast(room, { t: 'go', at, map: room.map, riders: live.map(p => ({ id: p.id, slot: p.slot, name: p.name })) });
         pushRoom(room); break;
       }
-      case 's':     // rider state, ~20 per second: relay to everyone else
+      case 's':     // rider state, ~30 per second: relay to everyone else
       case 'e':     // race events: items, box pickups, finishing
-        m.id = me.id; broadcast(room, m, me.id); break;
+        m.id = me.id;
+        if (SIM_LAG) { const r0 = room, id = me.id; setTimeout(() => broadcast(r0, m, id), SIM_LAG + Math.random() * SIM_JITTER); }
+        else broadcast(room, m, me.id);
+        break;
       case 'leave':
         removePlayer(room, me); room = null; me = null; break;
     }
