@@ -2,7 +2,7 @@
 // ================= racer factory (bike + rider)
 const htB=new V3(0,.5,.43),htT=new V3(0,.7,.365),axisV=htT.clone().sub(htB).normalize(),htM=htB.clone().add(htT).multiplyScalar(.5);
 const pq=new THREE.Quaternion().setFromUnitVectors(UP,axisV),invPiv=new THREE.Matrix4().compose(htM,pq,new V3(1,1,1)).invert();
-const BB=new V3(0,.31,-.08),RA=new V3(0,.3,-.5),FA=htB.clone().addScaledVector(axisV,-(htB.y-.3)/axisV.y),SC=new V3(0,.64,-.3);
+const BB=new V3(0,.31,-.08),RA=new V3(0,.3,-.5),FA=htB.clone().addScaledVector(axisV,-(htB.y-.3)/axisV.y),SEATC=new V3(0,.64,-.3);
 function makeRacer(o){
   const r={isPlayer:!!o.player,name:o.name,maxPedal:13.5};
   const M={frame:ph(o.frame,90,'#ffffff'),chrome:ph('#d9dee5',120,'#ffffff'),tire:ph('#232327',8,'#333333'),rim:ph('#cfd3d8',110,'#ffffff'),spoke:ph('#b8bcc2',80),hub:ph('#ffd21f',90,'#ffffff'),grip:ph(o.grip,40),seat:ph('#26262c',30),dark:ph('#3a3a42',40)};
@@ -25,9 +25,9 @@ function makeRacer(o){
     const mk=new THREE.Object3D();mk.position.set(s*.32,1.0,.305);front.c.add(mk);r.gripMk[s>0?'L':'R']=mk;}
   front.c.add(tube(new V3(-.17,.89,.335),new V3(.17,.89,.335),.014,M.chrome),tube(new V3(-.09,ST.y,ST.z),new V3(.09,ST.y,ST.z),.016,M.chrome));
   r.rw=wheel();r.rw.position.copy(RA);rear.c.add(r.rw);
-  rear.c.add(tube(htB,htT,.032,M.frame,6),tube(new V3(0,.66,.37),SC,.024,M.frame),tube(htB,BB,.028,M.frame),tube(BB,SC,.026,M.frame));
-  for(const s of[-1,1])rear.c.add(tube(BB.clone().setX(s*.04),RA.clone().setX(s*.06),.016,M.frame),tube(SC.clone().setX(s*.02),RA.clone().setX(s*.06),.014,M.frame));
-  rear.c.add(tube(SC,new V3(0,.74,-.33),.018,M.chrome));
+  rear.c.add(tube(htB,htT,.032,M.frame,6),tube(new V3(0,.66,.37),SEATC,.024,M.frame),tube(htB,BB,.028,M.frame),tube(BB,SEATC,.026,M.frame));
+  for(const s of[-1,1])rear.c.add(tube(BB.clone().setX(s*.04),RA.clone().setX(s*.06),.016,M.frame),tube(SEATC.clone().setX(s*.02),RA.clone().setX(s*.06),.014,M.frame));
+  rear.c.add(tube(SEATC,new V3(0,.74,-.33),.018,M.chrome));
   {const s=new THREE.Mesh(new THREE.BoxGeometry(.13,.05,.25),M.seat);s.position.set(0,.77,-.33);s.rotation.x=-.12;rear.c.add(s);}
   {const cr=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,4,12),M.chrome);cr.rotation.y=Math.PI/2;cr.position.set(-.055,BB.y,BB.z);rear.c.add(cr);
    rear.c.add(tube(new V3(-.055,BB.y+.085,BB.z),new V3(-.055,RA.y+.04,RA.z),.007,M.dark,4),tube(new V3(-.055,BB.y-.085,BB.z),new V3(-.055,RA.y-.04,RA.z),.007,M.dark,4));}
@@ -83,17 +83,56 @@ function makeRacer(o){
   r.shTorso=new CANNON.Sphere(.28);b.addShape(r.shTorso,TORSO_OFF);r.shHead=new CANNON.Sphere(.24);b.addShape(r.shHead,HEAD_OFF);
   r.shWheelR=new CANNON.Cylinder(.3,.3,.06,10);r.shWheelF=new CANNON.Cylinder(.3,.3,.06,10);
   world.addBody(b);IX=b.inertia.x;IY=b.inertia.y;IZ=b.inertia.z;
-  b.addEventListener('collide',e=>{if(r.S.bailing)return;const o=e.body,c=e.contact,sh=c.bi===b?c.si:c.sj,imp=Math.abs(c.getImpactVelocityAlongNormal());
+  b.addEventListener('collide',e=>{if(r.S.bailing)return;const o=e.body,c=e.contact,sh=c.bi===b?c.si:c.sj,imp=Math.abs(c.getImpactVelocityAlongNormal());r.lastHit={o,imp,torso:sh===r.shTorso||sh===r.shHead};
     if(o.isHazard){if(r.shieldT>0){r.shieldT=0;r.shieldPop=true;}else r.pendingBail=true;return;}
     if(o.isGround){if(sh===r.shTorso||sh===r.shHead)r.pendingBail=true;return;}
     if(o.mass>0&&o.mass<50)return;
     if(imp>(o.mass>0?10:9.5)){if(r.shieldT>0){r.shieldT=0;r.shieldPop=true;}else r.pendingBail=true;}});
   r.wheels=[0,1].map(()=>({comp:.03,contact:true,load:0,slip:0,vLong:0,n:new V3(0,1,0),spd:0,ang:0}));
-  r.mats={frame:M.frame,grip:M.grip,skin:RM.skin,shirt:RM.shirt,pants:RM.pants,sole:RM.sole,helmet:RM.helmet};
+  r.mats={frame:M.frame,grip:M.grip,rim:M.rim,hub:M.hub,chrome:M.chrome,skin:RM.skin,shirt:RM.shirt,pants:RM.pants,sole:RM.sole,helmet:RM.helmet};
   return r;}
+// riders you can play as (looks only; picked per profile)
+const CHARS=[
+  {name:'MERTRA',desc:'THE ORIGINAL. GREEN TEE, PINK LID.',pal:{skin:'#ffc996',shirt:'#25c76a',pants:'#2f3f7d',sole:'#e2302c',helmet:'#ff2f62'}},
+  {name:'DASH',desc:'ALL GAS, NO BRAKES.',pal:{skin:'#f1c27d',shirt:'#ff3a3a',pants:'#1a1a22',sole:'#ffffff',helmet:'#ffffff'}},
+  {name:'KIKI',desc:'THE QUEEN OF THE SKATEPARK.',pal:{skin:'#ffd7b5',shirt:'#ff8ad8',pants:'#5a2a8a',sole:'#ffe14a',helmet:'#8a6bff'}},
+  {name:'RAY',desc:'SMOOTH STYLE, BIG AIR.',pal:{skin:'#8d5524',shirt:'#ffb52e',pants:'#3a5a2a',sole:'#2a2a30',helmet:'#1a3fd8'}},
+  {name:'NOVA',desc:'NIGHT RIDER FROM THE CITY.',pal:{skin:'#c68642',shirt:'#1b2240',pants:'#2ee6ff',sole:'#2ee6ff',helmet:'#e8eef5'}},
+  {name:'MOSS',desc:'TRAIL KID. LIVES IN THE JUNGLE.',pal:{skin:'#e0ac69',shirt:'#4f7d2c',pants:'#a8946a',sole:'#5a3d24',helmet:'#4f5d2f'}},
+  {name:'BLAZE',desc:'HOT-HEADED. ALWAYS FIRST TO THE JUMP.',pal:{skin:'#ffdbac',shirt:'#ff6a14',pants:'#2a2a30',sole:'#ff2a0a',helmet:'#141418'}},
+  {name:'FROSTY',desc:'COOL UNDER PRESSURE.',pal:{skin:'#f6e0d0',shirt:'#bfe2f6',pants:'#e8eef5',sole:'#7cc8ff',helmet:'#7cc8ff'}}];
+const myChar=()=>CHARS[PROFILE().char|0]||CHARS[0];
+function dressRider(r,pal){for(const k of['skin','shirt','pants','sole','helmet'])if(pal[k]&&r.mats[k])r.mats[k].uniforms.color.value.set(pal[k]);}
 const player=makeRacer({player:true,name:'YOU',num:'7',frame:'#ff6a14',grip:'#19b7ff',skin:'#ffc996',shirt:'#25c76a',pants:'#2f3f7d',sole:'#e2302c',helmet:'#ff2f62'});
-const bot=makeRacer({name:'CPU',num:'1',frame:'#22d3ee',grip:'#ff3d8b',skin:'#e7a777',shirt:'#9b5cff',pants:'#2a2a30',sole:'#ffd21f',helmet:'#ffd21f',tag:'CPU',tagColor:'#ff3d8b'});
-const racers=[player,bot];
+dressRider(player,myChar().pal);
+// CPU rivals: each one rides differently (top: extra top speed, corner: cornering speed, trick: how often they trick,
+// aggro: how keen they are on power-ups, perfect: chance of a perfect landing, sc: how often they gamble on the shortcut)
+const RIVALS={
+  BOLT:{style:'SPEED',desc:'BOLT: FASTEST ON THE STRAIGHTS, BUT RARELY BOTHERS WITH TRICKS.',col:'#ff3d8b',top:.9,corner:.97,trick:.25,aggro:.5,perfect:.2,sc:1.2,
+    pal:{frame:'#22d3ee',grip:'#ff3d8b',skin:'#e7a777',shirt:'#9b5cff',pants:'#2a2a30',sole:'#ffd21f',helmet:'#ffd21f'}},
+  FLIP:{style:'TRICKS',desc:'FLIP: TRICKS OFF EVERY JUMP AND NAILS PERFECT LANDINGS.',col:'#2ee6ff',top:-.25,corner:1,trick:1,aggro:.35,perfect:.7,sc:.8,
+    pal:{frame:'#ff7a1a',grip:'#2ee6ff',skin:'#8d5a3b',shirt:'#2ee6ff',pants:'#1c2a4a',sole:'#ffffff',helmet:'#2a64d8'}},
+  MOJO:{style:'POWER-UPS',desc:'MOJO: GRABS EVERY BOX AND FIRES THE MOMENT YOU ARE IN RANGE.',col:'#7cff4a',top:0,corner:1,trick:.45,aggro:1,perfect:.3,sc:.6,
+    pal:{frame:'#3a3a42',grip:'#7cff4a',skin:'#f2c6a0',shirt:'#3fae3a',pants:'#3a2a1a',sole:'#7cff4a',helmet:'#111111'}},
+  ROXY:{style:'ALL-ROUND',desc:'ROXY: NO WEAK SPOTS. SMOOTH LINES AND SMART POWER-UP USE.',col:'#ffb52e',top:.35,corner:1.04,trick:.6,aggro:.7,perfect:.45,sc:1,
+    pal:{frame:'#ffffff',grip:'#ff2f62',skin:'#ffd7b5',shirt:'#ff2f62',pants:'#ffffff',sole:'#ff2f62',helmet:'#ffb52e'}}};
+const RIVAL_KEYS=Object.keys(RIVALS);
+// three CPU slots; which rival sits in each one comes from the race setup screen
+const CPUS=[0,1,2].map(i=>{const k=RIVAL_KEYS[i];const r=makeRacer({name:k,num:String(i+2),...RIVALS[k].pal,tag:k,tagColor:RIVALS[k].col});r.cpuSlot=i;r.rival=RIVALS[k];r.mapCol=RIVALS[k].col;return r;});
+const bot=CPUS[0];
+const racers=[player,...CPUS];
+function racerOn(r,on){const i=racers.indexOf(r);
+  if(on){if(i<0)racers.push(r);if(world.bodies.indexOf(r.cb)<0)world.addBody(r.cb);r.root.visible=true;r.shadow.visible=true;if(r.tag)r.tag.visible=true;}
+  else{if(i>=0)racers.splice(i,1);removeRag(r);r.S.bailing=false;if(world.bodies.indexOf(r.cb)>=0)world.removeBody(r.cb);
+    r.root.visible=false;r.shadow.visible=false;r.shadow2.visible=false;if(r.tag)r.tag.visible=false;if(r.bubble)r.bubble.visible=false;r.S.speed=0;}}
+// put the riders picked on the race setup screen on the grid (offline only)
+function applyCpuSetup(){const pick=[SET.cpu1,SET.cpu2,SET.cpu3];
+  CPUS.forEach((r,i)=>{const v=pick[i]|0;
+    if(v>0&&!NET.inRace){const k=RIVAL_KEYS[v-1],R0=RIVALS[k];r.rival=R0;r.name=k;r.mapCol=R0.col;
+      if(r.paintKey!==k){paint(r,R0.pal);setTag(r,k,R0.col);r.paintKey=k;}racerOn(r,true);}
+    else racerOn(r,false);});
+  racers.sort((a,b)=>(a===player?-1:b===player?1:0)||((a.cpuSlot??9)-(b.cpuSlot??9)));}
+const SKILL=()=>NET.inRace?1:SET.skill|0;
 
 // ================= race state
 const RACE={state:'title',t:0,count:0,lastCount:0,finishOrder:0,bestTime:Infinity};

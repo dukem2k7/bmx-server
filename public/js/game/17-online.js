@@ -12,28 +12,28 @@ const netHashTail=()=>NET_SHARE?'&share='+encodeURIComponent(NET_SHARE):'';
 const NET_BLOCKED_MSG='THIS SITE BLOCKS ONLINE PLAY. USE YOUR ONLINE PAGE INSTEAD';
 document.addEventListener('securitypolicyviolation',e=>{if(String(e.violatedDirective||e.effectiveDirective).startsWith('connect-src')){NET.blocked=true;NET.err=NET_BLOCKED_MSG;NET.state='off';}});                       // ms: remote riders are drawn this far in the past, so they glide
 const NET={ws:null,state:'off',id:0,token:'',code:'',host:false,room:null,offset:0,bestRtt:1e9,rtt:0,pongN:0,pingT:0,sendT:0,err:'',inRace:false,tries:0,leaving:false,name:''};
-try{NET.name=localStorage.getItem('bmxm_name')||'';}catch(e){}
+NET.name=PROFILE().name||'';   // your online name is your profile name
 if(!NET.name)NET.name='RIDER'+(10+((Math.random()*89)|0));
 const PAL=[{frame:'#ff6a14',grip:'#19b7ff',skin:'#ffc996',shirt:'#25c76a',pants:'#2f3f7d',sole:'#e2302c',helmet:'#ff2f62',col:'#ffe14a'},
   {frame:'#22d3ee',grip:'#ff3d8b',skin:'#e7a777',shirt:'#9b5cff',pants:'#2a2a30',sole:'#ffd21f',helmet:'#ffd21f',col:'#ff3d8b'},
   {frame:'#2a64d8',grip:'#ffe14a',skin:'#8d5a3b',shirt:'#e8302c',pants:'#1d1d24',sole:'#ffffff',helmet:'#2ee6ff',col:'#2ee6ff'},
   {frame:'#7cff4a',grip:'#ff2f62',skin:'#f2c6a0',shirt:'#ffe14a',pants:'#3a2a6a',sole:'#2ee6ff',helmet:'#7cff4a',col:'#7cff4a'}];
 const serverNow=()=>Date.now()+NET.offset;
-function paint(r,pal){for(const k in r.mats)if(pal[k])r.mats[k].uniforms.color.value.set(pal[k]);}
+// a wrapped bike keeps its frame + grips; the rider's clothes still take the colours
+function paint(r,pal){if(r!==player)applyWrap(r,null);for(const k in r.mats)if(pal[k]&&!(r.wrapId&&(k==='frame'||k==='grip')))r.mats[k].uniforms.color.value.set(pal[k]);}
 function setTag(r,text,col){if(!r.tag)return;const cv=document.createElement('canvas');cv.width=128;cv.height=24;const g=cv.getContext('2d');g.font='italic bold 18px "Trebuchet MS",Tahoma,sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#000';g.strokeText(text,64,18);g.fillStyle=col;g.fillText(text,64,18);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.NoColorSpace;t.magFilter=THREE.NearestFilter;r.tag.material.map=t;r.tag.material.needsUpdate=true;r.tag.scale.set(1.9,.36,1);}
 // one pooled rider per slot, parked until someone takes that slot
 const REMOTES=PAL.map((p,i)=>{const r=makeRacer({name:'P'+(i+1),num:String(i+1),...p,tag:'P'+(i+1),tagColor:p.col});r.remote=true;r.active=false;r.slot=i;r.snaps=[];r.mapCol=p.col;r.cb.isRemote=true;parkRemote(r);return r;});
-player.mapCol='#ffe14a';bot.mapCol='#ff3d8b';
+player.mapCol='#ffe14a';
 function parkRemote(r){if(r.S.bailing||r.rag){removeRag(r);r.S.bailing=false;}
   if(world.bodies.indexOf(r.cb)>=0)world.removeBody(r.cb);r.root.visible=false;r.shadow.visible=false;r.shadow2.visible=false;if(r.tag)r.tag.visible=false;if(r.bubble)r.bubble.visible=false;r.active=false;
   const i=racers.indexOf(r);if(i>=0)racers.splice(i,1);}
 function kinematic(r){const b=r.cb;b.type=CANNON.Body.KINEMATIC;b.mass=0;b.updateMassProperties();b.velocity.setZero();}
 function activateRemote(r,info){r.active=true;r.netId=info.id;r.name=info.name;r.snaps=[];r.finished=false;r.finishTime=Infinity;r.auto=false;r.item=null;r.roll=0;
   setTag(r,info.name,r.mapCol);if(world.bodies.indexOf(r.cb)<0)world.addBody(r.cb);r.root.visible=true;r.shadow.visible=true;kinematic(r);if(racers.indexOf(r)<0)racers.push(r);}
-function hideBot(){const i=racers.indexOf(bot);if(i>=0)racers.splice(i,1);removeRag(bot);bot.S.bailing=false;if(world.bodies.indexOf(bot.cb)>=0)world.removeBody(bot.cb);
-  bot.root.visible=false;bot.shadow.visible=false;bot.shadow2.visible=false;if(bot.tag)bot.tag.visible=false;if(bot.bubble)bot.bubble.visible=false;bot.S.speed=0;}
-function showBot(){if(racers.indexOf(bot)<0)racers.splice(1,0,bot);if(world.bodies.indexOf(bot.cb)<0)world.addBody(bot.cb);bot.root.visible=true;bot.shadow.visible=true;}
+function hideBot(){for(const r of CPUS)racerOn(r,false);}
+function showBot(){applyCpuSetup();}
 const remoteById=id=>REMOTES.find(r=>r.active&&r.netId===id);
 
 // ---------------------------------------------------------------- connection
@@ -89,13 +89,13 @@ function netGo(m){
   for(const r of REMOTES)parkRemote(r);hideBot();
   const me=m.riders.find(x=>x.id===NET.id);paint(player,PAL[me?me.slot:0]);player.mapCol=PAL[me?me.slot:0].col;
   for(const info of m.riders)if(info.id!==NET.id)activateRemote(REMOTES[info.slot],info);
-  newRace();
+  newRace();if(player.wrapId)applyWrap(player,player.wrapId);dressRider(player,myChar().pal);netSend({t:'e',k:'wrap',w:BC.wrap});netSend({t:'e',k:'char',c:PROFILE().char|0});
   for(const r of racers){const slot=r===player?(me?me.slot:0):r.slot,row=slot>>1,k=Ns-7-row*5,lat=slot%2?1.7:-1.7;
     placeAt(r,k,lat);r.prog=-7-row*5;r.idx=k;if(r.remote){kinematic(r);r.auto=false;}}
   RACE.state='countdown';RACE.count=.6+clamp((m.at-serverNow())/1000,1,6);RACE.lastCount=4;snapCam();UI.hintT=10;
   netWhere();}
-function netEndRace(){if(!NET.inRace&&!REMOTES.some(r=>r.active)){paint(player,PAL[0]);player.mapCol='#ffe14a';return;}
-  NET.inRace=false;for(const r of REMOTES)parkRemote(r);showBot();paint(player,PAL[0]);player.mapCol='#ffe14a';}
+function netEndRace(){if(!NET.inRace&&!REMOTES.some(r=>r.active)){paint(player,PAL[0]);dressRider(player,myChar().pal);player.mapCol='#ffe14a';return;}
+  NET.inRace=false;for(const r of REMOTES)parkRemote(r);showBot();paint(player,PAL[0]);dressRider(player,myChar().pal);player.mapCol='#ffe14a';}
 function netToLobby(){netEndRace();toTitle();UI.sub='lobby';UI.menu=0;netWhere();netCheckMap();}
 
 // ---------------------------------------------------------------- per-frame: send my rider, draw everyone else
@@ -140,13 +140,17 @@ function netTick(dt){
 function netPost(){if(!NET.inRace)return;for(const r of REMOTES)if(r.active&&r.np&&!r.S.bailing){r.cb.position.set(r.np.x,r.np.y,r.np.z);r.cb.quaternion.set(r.nq.x,r.nq.y,r.nq.z,r.nq.w);}}
 function netEvent(m){const r=remoteById(m.id);
   if(m.k==='box'){const b=BOXES[m.i];if(b&&b.t<=0){b.t=4;shatter(b.m.position);if(r&&near(r)>.02)sfx.pickup(near(r));}}
-  else if(m.k==='item'&&r&&!r.S.bailing&&ITEMS[m.it]){r.item=m.it;r.roll=0;useItem(r);}}
+  else if(m.k==='item'&&r&&!r.S.bailing&&ITEMS[m.it]){r.item=m.it;r.roll=0;r.aim=m.a|0;useItem(r);}
+  else if(m.k==='char'&&r&&r.remote&&CHARS[m.c])dressRider(r,CHARS[m.c].pal);
+  else if(m.k==='wrap'&&r&&r.remote)applyWrap(r,WRAP[m.w]&&m.w!=='stock'?m.w:null);
+  else if(m.k==='burst'&&r&&!r.S.bailing){r.shieldT=Math.max(r.shieldT,.1);shieldBurst(r);}}
 function netRemoteFinish(r){pop(r.name+' FINISHED!',r.mapCol);if(UI.results&&NET.inRace)UI.results=netResults(player);}
 function raceRank(){return[...racers].sort((a,b)=>(a.finished&&b.finished)?a.finishTime-b.finishTime:a.finished?-1:b.finished?1:b.prog-a.prog);}
 const ORD=n=>n+(['ST','ND','RD'][n-1]||'TH');
 function netResults(r){const place=1+racers.filter(o=>o!==r&&o.finished&&o.finishTime<r.finishTime).length;
   return{win:place===1,title:ORD(place)+' PLACE'+(place===1?'!':''),lines:raceRank().map((o,i)=>[ORD(i+1)+'  '+(o===player?NET.name+' (YOU)':o.name),o.finished?fmt(o.finishTime):'STILL RIDING'])};}
-function netOnFinish(r){r.auto=true;RACE.state='done';statFinish(r,true);UI.results=netResults(r);UI.results.win?sfx.win():sfx.lose();
+function netOnFinish(r){r.auto=true;RACE.state='done';statFinish(r,true);UI.results=netResults(r);
+  {const pl=1+racers.filter(o=>o!==r&&o.finished&&o.finishTime<r.finishTime).length;UI.results.lines.push(['CASH EARNED','+'+money(payout(pl,racers.length,true))]);}UI.results.win?sfx.win():sfx.lose();
   setTimeout(()=>{if(RACE.state==='done'){UI.resShow=true;UI.menu=0;}},1400);pop(UI.results.win?'WINNER!':'FINISH!',UI.results.win?'#ffe14a':'#2ee6ff');}
 
 // ---------------------------------------------------------------- menus + screens
@@ -163,7 +167,7 @@ function netTypeKey(e){const T0=UI.typing,max=T0.kind==='code'?4:10;
   if(e.code==='Backspace'){T0.buf=T0.buf.slice(0,-1);return;}
   if(e.code==='Enter'||e.code==='NumpadEnter'){UI.typing=null;
     if(T0.kind==='code'){if(T0.buf.length===4)netJoin(T0.buf);else NET.err='ROOM CODES ARE 4 CHARACTERS';}
-    else{NET.name=(T0.buf.trim()||NET.name).slice(0,10);try{localStorage.setItem('bmxm_name',NET.name);}catch(e){}}
+    else{NET.name=(T0.buf.trim()||NET.name).slice(0,10).toUpperCase();PROFILE().name=NET.name;saveProfiles();}
     sfx.got();return;}
   const ch=(e.key||'').toUpperCase();if(ch.length===1&&/[A-Z0-9 ]/.test(ch)&&T0.buf.length<max&&!(T0.kind==='code'&&ch===' ')){T0.buf+=ch;sfx.tick2();}}
 function drawTyping(){const T0=UI.typing;if(!T0)return;hx.fillStyle='rgba(0,0,16,.6)';hx.fillRect(0,0,800,600);

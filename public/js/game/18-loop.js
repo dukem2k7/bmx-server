@@ -22,7 +22,7 @@ function frame(now){
         if(RACE.falseStart){player.stallT=.9;pop('TOO EARLY!','#ff5a3d');}
         else if(RACE.wTime){player.boostT=1;player.boostF=720;VIEW.fovKick=10;pop('TURBO START!','#7cff4a');sfx.boost(1);statTurbo();}
         else pop('GO!','#7cff4a');
-        if(R()<.45){bot.boostT=1;bot.boostF=720;}}}
+        for(const c of CPUS)if(racers.includes(c)&&R()<[.2,.45,.7][SKILL()]){c.boostT=1;c.boostF=720;}}}
     const racing=RACE.state==='race'||RACE.state==='done';
     if(racing){RACE.t+=dt;for(const r of racers)if(r.auto)aiThink(r,dt);}
     else for(const r of racers){const i=r.input;i.up=i.left=i.right=i.jump=false;i.down=true;i.steer=0;}
@@ -37,4 +37,4 @@ function frame(now){
   renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.autoClear=false;renderer.render(flareScene,flareCam);renderer.autoClear=true;
   renderer.setRenderTarget(null);renderer.render(postScene,postCam);drawUI(paused?0:dt);drawOverlays();}
 requestAnimationFrame(frame);
-window.__game={SET,STATS,CERTS:()=>CERTS,UI2:UI,frontItems,onFinish,NET,REMOTES,racers,serverNow,netCreate,netJoin,MAPKEY,HAZ,ZONES,surfAt,pickMap,UI,player,bot,RACE,Ns,start,newRace,TX,TZ,world,heading,useItem,BOXES,SLICKS,ROCKETS,BALLS};
+window.__game={PROFILES,PROFILE,CHARS,netOnFinish,UPG,BC,applyWrap,payout,netSend,netLeave,placeAt,scYaw,heightAt,snapCam,VIEW,CPUS,SC,PADS,DARTS,GIFTS,scLocate,scAt,applyCpuSetup,giveBoost,shieldBurst,SET,STATS,CERTS:()=>CERTS,UI2:UI,frontItems,onFinish,NET,REMOTES,racers,serverNow,netCreate,netJoin,MAPKEY,HAZ,ZONES,surfAt,pickMap,UI,player,bot,RACE,Ns,start,newRace,TX,TZ,world,heading,useItem,BOXES,SLICKS,ROCKETS,BALLS};

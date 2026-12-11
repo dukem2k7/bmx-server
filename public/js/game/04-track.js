@@ -65,7 +65,7 @@ for(const k of jumpZones){const es=.2,n=Math.round(18/es)+1,x0=TX[k]-9,z1=TZ[k]+
   scene.add(bl);BLOCK.push({x:TX[0]+RX[0]*-bs*-7,z:TZ[0]+RZ[0]*-bs*-7,r:10});
   // pushable barriers on the outside of tight turns
   const bales=[];
-  for(let k=0;k<Ns;k+=3){if(Math.abs(CV[k])<.03||nearHz(k,9)||CROSS[k])continue;const s=CV[k]>0?1:-1;const off=TW/2+1.1;
+  for(let k=0;k<Ns;k+=3){if(Math.abs(CV[k])<.03||nearHz(k,9)||CROSS[k])continue;if(scNear(TX[k],TZ[k],TW/2+3))continue;const s=CV[k]>0?1:-1;const off=TW/2+1.1;
     bales.push([TX[k]+RX[k]*s*off,TZ[k]+RZ[k]*s*off,Math.atan2(DX[k],DZ[k])]);}
   const B=TH.barrier,bm=baleMesh=new THREE.InstancedMesh(B.geo,B.mat,Math.max(1,bales.length));bm.count=bales.length;const o=new THREE.Object3D();
   bales.forEach((b,i)=>{o.position.set(b[0],B.half[1],b[1]);o.rotation.set(0,b[2],0);o.updateMatrix();bm.setMatrixAt(i,o.matrix);if(B.colors)bm.setColorAt(i,new THREE.Color(B.colors[(R()*B.colors.length)|0]));
@@ -87,7 +87,8 @@ for(const k of jumpZones){const es=.2,n=Math.round(18/es)+1,x0=TX[k]-9,z1=TZ[k]+
    const SEG=4,off=TW/2+3;
    for(const s of[-1,1])for(let k=14;k<Ns-14-SEG;k+=SEG){const k2=k+SEG;if(nearHz(k,6)||nearHz(k2,6))continue;
      const ax=TX[k]+RX[k]*s*off,az=TZ[k]+RZ[k]*s*off,bx=TX[k2]+RX[k2]*s*off,bz=TZ[k2]+RZ[k2]*s*off;
-     if(!clear(ax,az,k)||!clear(bx,bz,k2))continue;
+     if(!clear(ax,az,k)||!clear(bx,bz,k2))continue;if(scNear(ax,az,2.5)||scNear(bx,bz,2.5)||scNear((ax+bx)/2,(az+bz)/2,2.5))continue;
+     if(DARTS.some(d=>kd(d.k,k)<3||kd(d.k,k2)<3))continue;
      const uv=s>0?[[1,0],[0,0],[0,1],[1,1]]:[[0,0],[1,0],[1,1],[0,1]];
      wgb[wi%mats.length].quad([ax,.05,az],[bx,.05,bz],[bx,1.05,bz],[ax,1.05,az],...uv);wi++;
      const len=Math.hypot(bx-ax,bz-az),wb=new CANNON.Body({mass:0,collisionFilterGroup:G_WALL,collisionFilterMask:G_BIKE|G_PROP|G_RAG});wb.addShape(new CANNON.Box(new CANNON.Vec3(len/2,.55,.08)));
@@ -162,8 +163,9 @@ function hzPhase(T,span,spd,W){const D=2*span/spd,P=2*(W+D),ph=((T%P)+P)%P;
   if(ph<W)return{s:-span,dir:1,wait:W-ph,mv:0};if(ph<W+D)return{s:-span+spd*(ph-W),dir:1,wait:0,mv:1};
   if(ph<2*W+D)return{s:span,dir:-1,wait:2*W+D-ph,mv:0};return{s:span-spd*(ph-2*W-D),dir:-1,wait:0,mv:1};}
 const hzClock=()=>NET.inRace?serverNow()/1000:clock;
-function hzDanger(h,eta){for(let t=Math.max(0,eta-.8);t<=eta+.9;t+=.3)if(Math.abs(h.sAt(t))<h.zone)return true;return false;}
-function mapTick(dt){for(const h of HAZ)h.tick(dt);for(const f of MAPFX)f(dt);
+function hzDanger(h,eta){if(h.danger)return h.danger(eta);for(let t=Math.max(0,eta-.8);t<=eta+.9;t+=.3)if(Math.abs(h.sAt(t))<h.zone)return true;return false;}
+function mapTick(dt){for(const h of HAZ)h.tick(dt);for(const f of MAPFX)f(dt);featuresTick(dt);
   for(const r of racers){if(r.S.bailing||!r.S.grounded||Math.abs(r.S.speed)<3)continue;const sf=surfAt(r);if(!sf)continue;
     if(R()<dt*(sf==='mud'?26:10)){const p=_v4.copy(r.root.position);p.y-=COMY;dust(p,1,.35,sf==='mud'?.7:.3,sf==='mud'?'#5a3a22':'#e8f6ff');}
     if(r.isPlayer&&sf==='mud'&&R()<dt*5)noise(.12,.12,'lowpass',500);}}
+buildFeatures();

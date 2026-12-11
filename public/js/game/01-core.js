@@ -12,7 +12,7 @@ const fmt=t=>{if(!isFinite(t))return '--';const m=Math.floor(t/60),s=t-m*60;retu
 // ================= constants
 const W=800,H=600,G=14,COMY=0.8,HEADS=1.3;
 const PEDAL_ACC=11,MAX_SPEED=18,SPIN_RATE=8,FLIP_RATE=8.5;
-const TW=8,LAPS=3,WORLD=125;
+const TW=8,WORLD=125;let LAPS=3;
 const UP=new V3(0,1,0);
 
 // ================= maps (one track is built per boot; picking another track reloads behind a PS2-style loading screen)
@@ -47,8 +47,16 @@ const LOOK={
   meadow:{fog:'#9d94b0',fn:70,ff:270,sun:[-60,40,-80],sunC:[.74,.68,.56],sky:[.58,.56,.66],gnd:[.36,.37,.29],flare:1,sunCol:'#fff3c8'},
   aztec:{fog:'#a9c2a0',fn:55,ff:245,sun:[55,62,-45],sunC:[.66,.6,.44],sky:[.5,.57,.5],gnd:[.3,.34,.22],flare:1,sunCol:'#fff6d0'},
   christmas:{fog:'#aea7cc',fn:50,ff:235,sun:[-70,18,-62],sunC:[.66,.48,.46],sky:[.66,.7,.86],gnd:[.44,.42,.55],flare:.55,sunCol:'#ffc9b0'}}[MAPKEY];
-const BEST_KEY='bmxm_besttime'+(MAPKEY==='meadow'?'':'_'+MAPKEY);
-function bestOf(k){try{return +localStorage.getItem('bmxm_besttime'+(k==='meadow'?'':'_'+k))||Infinity;}catch(e){return Infinity;}}
+// ---- profiles: every profile keeps its own records, stats, certificates and Briefcase.
+// Profile 1 uses the original save keys (so older saves carry straight over); the others use bmxm_p<id>_...
+const PROFILES=(()=>{try{const p=JSON.parse(localStorage.getItem('bmxm_profiles')||'null');if(p&&p.list&&p.list.length){if(!p.list.some(x=>x.id===p.active))p.active=p.list[0].id;return p;}}catch(e){}
+  let nm='';try{nm=localStorage.getItem('bmxm_name')||'';}catch(e){}
+  return{active:1,next:2,list:[{id:1,name:(nm||'RIDER').toUpperCase().slice(0,10),char:0,created:Date.now()}]};})();
+const PK=(k,id=PROFILES.active)=>id===1?'bmxm_'+k:'bmxm_p'+id+'_'+k;
+const PROFILE=()=>PROFILES.list.find(p=>p.id===PROFILES.active)||PROFILES.list[0];
+function saveProfiles(){try{localStorage.setItem('bmxm_profiles',JSON.stringify(PROFILES));}catch(e){}}
+const BEST_KEY=PK('besttime'+(MAPKEY==='meadow'?'':'_'+MAPKEY));
+function bestOf(k){try{return +localStorage.getItem(PK('besttime'+(k==='meadow'?'':'_'+k)))||Infinity;}catch(e){return Infinity;}}
 function skyTex(key){return tex(512,256,(g,w,h)=>{
   const stops=key==='aztec'?[[0,'#3d88cc'],[.3,'#78b8e2'],[.44,'#cfe4dc'],[.5,'#eef0cc'],[.52,'#a9c2a0'],[1,'#a9c2a0']]
     :[[0,'#121a44'],[.18,'#262c6a'],[.33,'#5c4a94'],[.43,'#c07ca6'],[.49,'#f4b49a'],[.52,'#aea7cc'],[1,'#aea7cc']];

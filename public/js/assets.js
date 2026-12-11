@@ -11,6 +11,14 @@ const ASSETS = {
 
 // icons: menus, settings, certificates, pop-ups (png with transparency, any size; drawn scaled down)
 const UIICONS = {
+  acct: "assets/icons/acct.png",
+  shop: "assets/icons/shop.png",
+  money: "assets/icons/money.png",
+  env_basic: "assets/icons/env_basic.png",
+  env_bronze: "assets/icons/env_bronze.png",
+  env_silver: "assets/icons/env_silver.png",
+  env_gold: "assets/icons/env_gold.png",
+  env_platinum: "assets/icons/env_platinum.png",
   lock: "assets/icons/lock.png",
   pause: "assets/icons/pause.png",
   save: "assets/icons/save.png",

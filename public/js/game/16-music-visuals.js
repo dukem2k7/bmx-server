@@ -160,4 +160,4 @@ function updateCamera(dt){
 function updateAudio(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on&&RACE.state!=='title'&&!paused;const S=player.S;
   const rs=on&&!S.bailing&&S.grounded?Math.min(1,Math.abs(S.speed)/12)*(player.offTrack?1.6:1):0;AU.roll.g.gain.setTargetAtTime(rs*.16,t,.05);AU.roll.fl.frequency.setTargetAtTime((player.offTrack?120:180)+Math.abs(S.speed)*55,t,.05);
   const ws=on&&!S.bailing&&!S.grounded?Math.min(1,S.vel.length()/14):0;AU.wind.g.gain.setTargetAtTime(ws*.09,t,.08);
-  const bs=on&&!bot.S.bailing&&bot.S.grounded?Math.min(1,Math.abs(bot.S.speed)/12)*near(bot):0;AU.bot.g.gain.setTargetAtTime(bs*.12,t,.08);}
+  let bs=0;if(on)for(const c of racers){if(c===player||c.S.bailing||!c.S.grounded)continue;bs=Math.max(bs,Math.min(1,Math.abs(c.S.speed)/12)*near(c));}AU.bot.g.gain.setTargetAtTime(bs*.12,t,.08);}

@@ -1,6 +1,6 @@
 'use strict';
 // ================= front end, Trike Racers style: icon menus, settings, certificates, save file, changelog
-const GAME_VERSION='BETA 1.3';
+const GAME_VERSION='BETA 1.6';
 const ICON={};for(const k in UIICONS){const im=new Image();im.src=UIICONS[k];ICON[k]=im;}
 function icon(k,cx,cy,s,alpha=1,gray=false){const im=ICON[k];if(!im||!im.complete)return;hx.save();hx.globalAlpha=alpha;if(gray)hx.filter='grayscale(1) brightness(.85)';
   hx.imageSmoothingEnabled=true;hx.drawImage(im,Math.round(cx-s/2),Math.round(cy-s/2),Math.round(s),Math.round(s));hx.restore();}
@@ -9,7 +9,8 @@ function rr(x,y,w,h,r){hx.beginPath();hx.moveTo(x+r,y);hx.arcTo(x+w,y,x+w,y+h,r)
 // ---------------------------------------------------------------- settings (always saved)
 const KDEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',cross:'KeyK',circle:'KeyL',square:'KeyJ',triangle:'KeyI',l1:'KeyQ',r1:'KeyE',l2:'Digit1',r2:'Digit3',start:'Enter',select:'Backspace'};
 const SET_DEF={master:8,music:7,sfx:8,mute:false,res:0,dither:true,draw:1,particles:2,shake:true,flare:true,fps:false,fov:0,weather:true,
-  steer:1,invert:false,autoPedal:false,rumble:true,hints:true,lang:'en',server:'',smooth:1,autosave:true,binds:null};
+  steer:1,invert:false,autoPedal:false,rumble:true,hints:true,lang:'en',server:'',smooth:1,autosave:true,binds:null,
+  cpu1:1,cpu2:2,cpu3:3,skill:1,laps:1,items:true};
 const SET=Object.assign({},SET_DEF);try{Object.assign(SET,JSON.parse(localStorage.getItem('bmxm_settings')||'{}'));}catch(e){}
 SET.binds=Object.assign({},KDEF,SET.binds||{});
 function saveSettings(){try{localStorage.setItem('bmxm_settings',JSON.stringify(SET));}catch(e){}}
@@ -27,15 +28,15 @@ const keyName=c=>!c?'-':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.s
 
 // ---------------------------------------------------------------- save data: records, stats, certificates
 const SAVE_KEYS=k=>k.startsWith('bmxm_')&&k!=='bmxm_backup';
-const STATS_DEF={races:0,wins:0,online:0,onlineWins:0,crashes:0,tricks:0,items:0,turbo:0,km:0,topSpeed:0,bestAir:0,bestCash:0,cash:0,cleanWins:0,trackWins:{}};
+const STATS_DEF={races:0,wins:0,online:0,onlineWins:0,crashes:0,tricks:0,items:0,turbo:0,km:0,topSpeed:0,bestAir:0,bestCash:0,cash:0,cleanWins:0,perfects:0,shortcuts:0,trackWins:{}};
 function loadJ(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v?Object.assign(JSON.parse(JSON.stringify(d)),v):JSON.parse(JSON.stringify(d));}catch(e){return JSON.parse(JSON.stringify(d));}}
-const STATS=loadJ('bmxm_stats',STATS_DEF);let CERTS=loadJ('bmxm_certs',{});
-const lapKey=k=>'bmxm_bestlap'+(k==='meadow'?'':'_'+k);
+const STATS=loadJ(PK('stats'),STATS_DEF);let CERTS=loadJ(PK('certs'),{});
+const lapKey=(k,id)=>PK('bestlap'+(k==='meadow'?'':'_'+k),id);
 function bestLapOf(k){try{return +localStorage.getItem(lapKey(k))||Infinity;}catch(e){return Infinity;}}
 const PENDING={best:null,lap:null};
 function persist(force){if(!SET.autosave&&!force)return false;try{
-  localStorage.setItem('bmxm_stats',JSON.stringify(STATS));localStorage.setItem('bmxm_certs',JSON.stringify(CERTS));
-  if(PENDING.best&&PENDING.best.t<bestOf(PENDING.best.k))localStorage.setItem('bmxm_besttime'+(PENDING.best.k==='meadow'?'':'_'+PENDING.best.k),String(PENDING.best.t));
+  localStorage.setItem(PK('stats'),JSON.stringify(STATS));localStorage.setItem(PK('certs'),JSON.stringify(CERTS));
+  if(PENDING.best&&PENDING.best.t<bestOf(PENDING.best.k))localStorage.setItem(PK('besttime'+(PENDING.best.k==='meadow'?'':'_'+PENDING.best.k)),String(PENDING.best.t));
   if(PENDING.lap&&PENDING.lap.t<bestLapOf(PENDING.lap.k))localStorage.setItem(lapKey(PENDING.lap.k),String(PENDING.lap.t));
   PENDING.best=PENDING.lap=null;}catch(e){}return true;}
 function cardInfo(){let n=0,b=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(SAVE_KEYS(k)){n++;b+=(localStorage.getItem(k)||'').length+k.length;}}}catch(e){}return{n,kb:Math.max(1,Math.round(b/1024))};}
@@ -76,6 +77,8 @@ function checkCerts(){let got=false;for(const [id,name,,test] of CERT_LIST)if(!C
 function statCrash(){STATS.crashes++;RACE.pCrash=(RACE.pCrash||0)+1;rumble(350,.9);checkCerts();}
 function statItem(){STATS.items++;checkCerts();}
 function statTurbo(){STATS.turbo++;checkCerts();}
+function statPerfect(){STATS.perfects=(STATS.perfects||0)+1;}
+function statShortcut(){STATS.shortcuts=(STATS.shortcuts||0)+1;}
 function statLand(A){const n=A.tricks.length+Math.floor(Math.abs(A.spin)/(Math.PI*2)+.3)+Math.floor(Math.abs(A.flip)/(Math.PI*2)+.3);STATS.tricks+=n;if(A.t>STATS.bestAir)STATS.bestAir=A.t;checkCerts();}
 let statTimer=0;
 function statTick(dt){const P=player,S=P.S;if(RACE.state!=='race'||P.auto||S.bailing)return;

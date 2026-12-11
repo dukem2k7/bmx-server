@@ -30,14 +30,14 @@ function hideCombo(now){if(now){UI.combo=null;UI.live=null;}}
 function setLive(s){if(!UI.combo)UI.live={s,t:.3};}
 let wwT=0;
 function updateHUD(dt){const P=player,S=P.S;
-  const k=P.idx,wrong=RACE.state==='race'&&S.grounded&&!S.bailing&&Math.abs(S.speed)>1.5&&(()=>{const h=heading(P);return Math.sin(h)*DX[k]+Math.cos(h)*DZ[k];})()*Math.sign(S.speed)<-.3;
+  const k=P.idx,wrong=RACE.state==='race'&&!P.onSC&&!(P.wideT>0)&&S.grounded&&!S.bailing&&Math.abs(S.speed)>1.5&&(()=>{const h=heading(P);return Math.sin(h)*DX[k]+Math.cos(h)*DZ[k];})()*Math.sign(S.speed)<-.3;
   wwT=wrong?wwT+dt:0;
   if(S.air&&!S.bailing){const{parts}=airParts(S.air,false);if(parts.length)setLive(parts.join(' + '));}}
 // menus
 function toTitle(){newRace();RACE.state='title';UI.menu=0;UI.sub=null;UI.resShow=false;UI.msg=null;UI.combo=null;}
 function menuItems(){const nm=netMenuItems();if(nm)return nm;
   {const fi=frontItems();if(fi)return fi;}
-  if(RACE.state==='title'&&UI.sub==='tracks')return MAP_KEYS.map(k=>[MAPINFO[k].name,()=>pickMap(k)]);
+  if(RACE.state==='title'&&UI.sub==='tracks')return MAP_KEYS.map(k=>[MAPINFO[k].name,()=>{UI.setupMap=k;UI.sub='page:setup';UI.menu=6;}]);
   if(RACE.state==='title')return UI.sub==='help'?[['BACK',()=>{UI.sub=null;}]]:[['START RACE',()=>{UI.sub='tracks';UI.menu=MAP_KEYS.indexOf(MAPKEY);}],['ONLINE RACE',()=>{UI.sub='online';UI.menu=0;NET.err='';}],['HOW TO PLAY',()=>{UI.sub='help';}],['SOUND: '+(AU.on?'ON':'OFF'),()=>{AU.on=!AU.on;}]];
   if(paused)return[['RESUME',togglePause],['RESTART RACE',()=>{togglePause();newRace();}],['CHANGE TRACK',()=>{togglePause();toTitle();UI.sub='tracks';UI.menu=MAP_KEYS.indexOf(MAPKEY);}],['QUIT TO MENU',()=>{togglePause();toTitle();}]];
   if(RACE.state==='done'&&UI.resShow)return[['RACE AGAIN',newRace],['NEXT TRACK',()=>pickMap(MAP_KEYS[(MAP_KEYS.indexOf(MAPKEY)+1)%MAP_KEYS.length])],['QUIT TO MENU',toTitle]];
@@ -110,9 +110,16 @@ const TIPS=['TAP {x} RIGHT AS THE "1" SHOWS FOR A TURBO START',
   'PRESS {L1} {R1} {L2} {R2} IN THE AIR FOR TRICKS. FINISH THEM BEFORE YOU LAND!',
   'STUCK? PRESS {SEL} TO GET BACK ON THE TRACK',
   'TAP {x} AS FAST AS YOU CAN TO SPRINT PAST THE CPU',
-  'PRESS {tri} TO FIRE YOUR POWER-UP. BOTTLE ROCKETS HOME IN ON THE LEADER'];
+  'PRESS {tri} TO FIRE YOUR POWER-UP. BOTTLE ROCKETS HOME IN ON THE LEADER',
+  'LAND CLEAN FOR A BOOST. TAP {x} THE MOMENT YOU TOUCH DOWN FOR A PERFECT LANDING!',
+  'HOLD {LSud} BACK AS YOU FIRE TO SEND A ROCKET OR BALL AT WHOEVER IS BEHIND YOU',
+  'EVERY TRACK HAS A RISKY SHORTCUT. LOOK FOR THE SIGN!',
+  'EVERY RACE PAYS OUT. SPEND YOUR CASH IN THE BMX BRIEFCASE',
+  'GOLD AND PLATINUM ENVELOPES HAVE THE BEST SHOT AT A LEGENDARY WRAP',
+  'ROCKET BOOST HAS THREE BURSTS. RAM RIDERS WHILE IT BURNS!',
+  'BUBBLE SHIELD BOUNCES ROCKETS BACK. PRESS {tri} AGAIN TO BURST IT'];
 const HELP=[['{LSlr}','STEER'],['{LSud}','LEAN  (PULL BACK = WHEELIE, PUSH + {sq} = STOPPIE)'],['{x}','PEDAL  (HOLD = CRUISE, TAP FAST = SPRINT)'],['{sq}','BRAKE / REVERSE'],
-  ['{o}','BUNNY HOP  (HOLD TO CHARGE)'],['{tri}','USE POWER-UP'],['IN THE AIR',''],['{LSlr} {LSud}','SPIN / FLIP'],['{L1}{R1}{L2}{R2}','SUPERMAN / TAILWHIP / BARSPIN / NO-HANDER'],['{SEL}','BACK ON TRACK'],['{ST}','PAUSE']];
+  ['{o}','BUNNY HOP  (HOLD TO CHARGE)'],['{tri}','USE POWER-UP  (HOLD {LSud} TO AIM AHEAD / BEHIND)'],['IN THE AIR',''],['{LSlr} {LSud}','SPIN / FLIP'],['{L1}{R1}{L2}{R2}','SUPERMAN / TAILWHIP / BARSPIN / NO-HANDER'],['{x} ON LANDING','PERFECT LANDING = BIG BOOST'],['{SEL}','BACK ON TRACK'],['{ST}','PAUSE']];
 // title logo: chrome lettering, swoosh, sticker badge, spinning wheel, shine sweep (built once, animated bits drawn per frame)
 const LF='"Trebuchet MS","Trebuchet",sans-serif';
 let LOGO=null,LOGOM=null,LOGOS=null;
@@ -171,7 +178,7 @@ function drawTitle(){if(UI.sub==='lobby'){hx.fillStyle='rgba(0,0,24,.6)';hx.fill
   drawLogo(400,22);
   if(UI.sub==='online'){drawOnline();}
   else if(UI.sub==='tracks'){drawTracks();}
-  else if(UI.sub==='help'){bevel(100,256,600,290,.8);HELP.forEach(([k,d],i)=>{const y=264+i*21;if(!d){T(k,400,y,14,...GR.c,'c');return;}rich(k,262,y,13,...GR.y,'r');rich(d,276,y,13,...GR.w);});
+  else if(UI.sub==='help'){bevel(100,256,600,290,.8);HELP.forEach(([k,d],i)=>{const y=264+i*18.5;if(!d){T(k,400,y,14,...GR.c,'c');return;}rich(k,262,y,13,...GR.y,'r');rich(d,276,y,13,...GR.w);});
     hx.fillStyle='rgba(214,218,236,.35)';hx.fillRect(120,499,560,1);
     T('PLAYING ON A KEYBOARD?',400,506,11,...GR.k,'c');
     T('SEE SETTINGS > CONTROLS > KEYBOARD BINDINGS FOR THE KEY ON EACH BUTTON',400,523,11,...GR.w,'c');
@@ -193,17 +200,20 @@ function drawSpeedo(kmh,spr){const cx=716,cy=514,Rr=64,a0=Math.PI*.75,a1=Math.PI
   T(String(Math.round(kmh)),cx,cy+14,22,...GR.y,'c');T('KM/H',cx,cy+38,10,...GR.k,'c');
   hx.fillStyle='rgba(0,0,0,.65)';hx.fillRect(652,586,130,8);hx.fillStyle='#2ab0ff';hx.fillRect(653,587,Math.round(128*spr),6);T('PEDAL',648,582,11,...GR.w,'r');}
 function drawRaceHUD(dt){const P=player,S=P.S;
-  const pos=NET.inRace?raceRank().indexOf(P)+1:((P.finished?P.place===1:(bot.finished?false:P.prog>=bot.prog))?1:2);
+  const pos=raceRank().indexOf(P)+1;
   bevel(10,10,200,84);T(pos+(['st','nd','rd'][pos-1]||'th'),18,10,48,...GR.y);T('LAP '+Math.min(LAPS,P.lapsDone+1)+'/'+LAPS,112,18,20,...GR.w);T('$'+(S.cash||0).toLocaleString(),112,48,18,...GR.g);
   bevel(590,10,200,80);T('TIME',782,14,12,...GR.k,'r');T(fmt(P.finished?P.finishTime:RACE.t),782,28,28,...GR.w,'r');T('BEST '+fmt(P.bestLap),782,66,14,...GR.c,'r');
   UI.itemBump=Math.max(0,UI.itemBump-dt);const bs=Math.round(64+UI.itemBump*20),bx=400-bs/2,by=8;bevel(bx,by,bs,bs,.6);
-  const id=P.roll>0?(P.rollShow||'boost'):P.item;if(id)hx.drawImage(ICONS[id],bx+4,by+4,bs-8,bs-8);else T('?',400,by+12,36,...GR.k,'c');
-  T(id?(P.roll>0?'...':ITEMS[id]):'NO ITEM',400,by+bs+4,11,...GR.w,'c');if(id&&!(P.roll>0)&&((clock*3)|0)%3)hx.drawImage(glyphCanvas('tri',22),bx+bs-10,by+bs-14);
+  const burst=!P.item&&!(P.roll>0)&&P.shieldT>0&&P.canBurst,id=P.roll>0?(P.rollShow||'boost'):P.item||(burst?'shield':null);if(id)hx.drawImage(ICONS[id],bx+4,by+4,bs-8,bs-8);else T('?',400,by+12,36,...GR.k,'c');
+  if(P.item==='boost'&&P.charges>0)T('x'+P.charges,bx+bs-4,by+bs-26,18,...GR.y,'r');
+  T(burst?'BURST IT!':id?(P.roll>0?'...':ITEMS[id]):'NO ITEM',400,by+bs+4,11,...GR.w,'c');
+  if(P.item&&AIMABLE[P.item]&&!(P.roll>0)&&SET.hints)rich('{LSud} AIM',400,by+bs+19,10,...GR.k,'c');if(id&&!(P.roll>0)&&((clock*3)|0)%3)hx.drawImage(glyphCanvas('tri',22),bx+bs-10,by+bs-14);
   bevel(10,476,160,114,.5);hx.lineJoin='round';
   for(const [w,c] of[[7,'#101014'],[4,'#d8b07a']]){hx.strokeStyle=c;hx.lineWidth=w;hx.beginPath();for(let k=0;k<=Ns;k+=3){const p=mp(TX[k%Ns],TZ[k%Ns]);k?hx.lineTo(MAPX+p[0],MAPY+p[1]):hx.moveTo(MAPX+p[0],MAPY+p[1]);}hx.closePath();hx.stroke();}
   {const s=mp(TX[0],TZ[0]);hx.fillStyle='#fff';hx.fillRect(MAPX+s[0]-3,MAPY+s[1]-3,6,6);}
   for(const [r,c] of[...racers.filter(x=>x!==player).map(x=>[x,x.mapCol||'#ff3d8b']),[player,player.mapCol||'#ffe14a']]){const p=mp(r.root.position.x,r.root.position.z);hx.fillStyle='#000';hx.fillRect(MAPX+p[0]-4,MAPY+p[1]-4,8,8);hx.fillStyle=c;hx.fillRect(MAPX+p[0]-3,MAPY+p[1]-3,6,6);}
   const sp=S.bailing?0:(S.grounded?Math.abs(S.speed):S.vel.length());drawSpeedo(sp*3.6,P.sprint);
+  if(UI.resShow){UI.combo=null;UI.live=null;UI.msg=null;}
   if(UI.combo){UI.combo.t-=dt;const a=clamp(UI.combo.t/.4,0,1),L=UI.combo.lines;T(L[0],400,100,24,...GR.y,'c',1,a);T(L[1],400,132,13,...GR.w,'c',1,a);if(L[2])T(L[2],400,150,14,...GR.c,'c',1,a);if(UI.combo.t<=0)UI.combo=null;}
   else if(UI.live){UI.live.t-=dt;T(UI.live.s,400,104,20,...GR.w,'c');if(UI.live.t<=0)UI.live=null;}
   if(UI.msg&&!paused){const m=UI.msg;m.age+=dt;const sc=m.age<.12?2.2-1.2*(m.age/.12):1,a=clamp((m.life-m.age)/.3,0,1),g=gradFor(m.c);T(m.t,400,m.s>40?222:176,m.s,g[0],g[1],'c',sc,a);if(m.age>m.life)UI.msg=null;}
@@ -244,7 +254,9 @@ function drawLoading(dt){const L=UI.loading;L.t+=dt;const M=MAPINFO[L.k];
 function drawPause(){hx.fillStyle='rgba(0,0,16,.55)';hx.fillRect(0,0,800,600);const pw=rich('PAUSED',0,0,64,...GR.w,'l',-1);icon('pause',Math.round(400-pw/2-52),210,80);T('PAUSED',400+44,170,64,...GR.w,'c');drawMenu(menuItems(),280);rich('{x} SELECT    {ST} RESUME',400,470,13,...GR.k,'c');}
 const STARS={1:'gold',2:'silver',3:'bronze'};
 function drawResults(){hx.fillStyle='rgba(0,0,16,.5)';hx.fillRect(0,0,800,600);const Rs=UI.results;if(!Rs)return;T(Rs.title,400,84,64,...(Rs.win?GR.y:GR.c),'c');{const pl=+(/^(\d)/.exec(Rs.title)||[])[1],st=STARS[pl];if(st){const tw=rich(Rs.title,0,0,64,...GR.w,'l',-1),b=1+Math.sin(clock*4)*.06;icon(st,Math.round(400-tw/2-50),118,Math.round(76*b));icon(st,Math.round(400+tw/2+50),118,Math.round(76*b));}}
-  bevel(220,178,360,Rs.lines.length*34+20,.65);Rs.lines.forEach((l,i)=>{const sm=/^([123])(ST|ND|RD)\b/.exec(l[0]);if(sm)icon(STARS[+sm[1]],206,201+i*34,30);T(l[0],240,190+i*34,18,...GR.w);T(l[1],560,190+i*34,18,...GR.y,'r');});drawMenu(menuItems(),Rs.lines.length*34+232);if(!(UI.saveT>0))rich('{LSud} CHOOSE    {x} OK',400,560,12,...GR.k,'c');}
+  if(Rs.offline){Rs.lines=[...raceRank().map((o,i)=>[ORD(i+1)+'  '+(o===player?'YOU':o.name),o.finished?fmt(o.finishTime):'STILL RIDING']),['BEST LAP',fmt(player.bestLap)],['CASH EARNED','+'+money(Rs.earned||0)]];if(Rs.lines.length<6)Rs.lines.push(['RECORD',fmt(RACE.bestTime)]);}
+  const sp=Rs.lines.length>5?28:34;
+  bevel(220,178,360,Rs.lines.length*sp+20,.65);Rs.lines.forEach((l,i)=>{const sm=/^([123])(ST|ND|RD)\b/.exec(l[0]);if(sm)icon(STARS[+sm[1]],206,201+i*sp,30);T(l[0],240,190+i*sp,18,...(/YOU$/.test(l[0])?GR.y:GR.w));T(l[1],560,190+i*sp,18,...GR.y,'r');});drawMenu(menuItems(),Rs.lines.length*sp+232);if(!(UI.saveT>0))rich('{LSud} CHOOSE    {x} OK',400,560,12,...GR.k,'c');}
 function drawUI(dt){hx.clearRect(0,0,800,600);UI.rects=[];const st=RACE.state;
   if(UI.loading){drawLoading(dt);return;}
   if(st==='title'){drawFront();return;}

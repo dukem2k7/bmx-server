@@ -7,7 +7,7 @@ const HAZ=[],ZONES=[],MAPFX=[],BLOCK=[];let SNOWFX=null;
 const blocked=(x,z,pad=0)=>BLOCK.some(b=>(x-b.x)**2+(z-b.z)**2<(b.r+pad)**2);
 const CROSS=[];for(let k=0;k<Ns;k++){let c=false;for(let j=0;j<Ns;j+=2){if(kd(j,k)<30)continue;if((TX[j]-TX[k])**2+(TZ[j]-TZ[k])**2<(TW*1.4)**2){c=true;break;}}CROSS.push(c);}
 for(const z of MD.zones)ZONES.push({k0:Math.round(z.f0*Ns),k1:Math.round(z.f1*Ns),l0:z.l0,l1:z.l1,t:z.t});
-function surfAt(r){if(r.lat===undefined)return null;for(const z of ZONES)if(r.idx>=z.k0&&r.idx<=z.k1&&r.lat>=z.l0&&r.lat<=z.l1)return z.t;return null;}
+function surfAt(r){if(r.onSC)return SC.kind==='ice'&&scInPit(r.S.pos.x,r.S.pos.z)?'ice':null;if(r.lat===undefined)return null;for(const z of ZONES)if(r.idx>=z.k0&&r.idx<=z.k1&&r.lat>=z.l0&&r.lat<=z.l1)return z.t;return null;}
 let DUSTC="#c9a77c",OFFC="#7fae55",DUSTA=1;
 const tGlow=tex(32,32,g=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);},true);
 function glow(c,s,o=.85){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tGlow,color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.setScalar(s);return sp;}
