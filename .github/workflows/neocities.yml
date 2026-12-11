@@ -1,5 +1,5 @@
-# Uploads the game (the public/ folder) to Neocities every time main is updated.
-# Needs the repo secret NEOCITIES_API_TOKEN (your Neocities API key).
+# Uploads the game (the public/ folder) to the /bmx/ folder of the Neocities site
+# every time main is updated. Needs the repo secret NEOCITIES_API_TOKEN (your Neocities API key).
 name: Deploy game to Neocities
 on:
   push:
@@ -13,10 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Upload public/ to Neocities
+      - name: Put the game inside a bmx/ folder
+        run: mkdir -p _site/bmx && cp -r public/. _site/bmx/
+      - name: Upload to Neocities (/bmx/)
         uses: bcomnes/deploy-to-neocities@v3
         with:
           api_key: ${{ secrets.NEOCITIES_API_TOKEN }}
-          dist_dir: public
+          dist_dir: _site
           cleanup: false            # never deletes other files on your site
           neocities_supporter: true # supporter account: allow all file types
