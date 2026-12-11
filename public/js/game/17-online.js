@@ -20,7 +20,7 @@ const PAL=[{frame:'#ff6a14',grip:'#19b7ff',skin:'#ffc996',shirt:'#25c76a',pants:
   {frame:'#7cff4a',grip:'#ff2f62',skin:'#f2c6a0',shirt:'#ffe14a',pants:'#3a2a6a',sole:'#2ee6ff',helmet:'#7cff4a',col:'#7cff4a'}];
 const serverNow=()=>Date.now()+NET.offset;
 // a wrapped bike keeps its frame + grips; the rider's clothes still take the colours
-function paint(r,pal){if(r!==player)applyWrap(r,null);for(const k in r.mats)if(pal[k]&&!(r.wrapId&&(k==='frame'||k==='grip')))r.mats[k].uniforms.color.value.set(pal[k]);}
+function paint(r,pal){if(r!==player){applyWrap(r,null);setHead(r,pal.head);}for(const k in r.mats)if(pal[k]&&!(r.wrapId&&(k==='frame'||k==='grip')))r.mats[k].uniforms.color.value.set(pal[k]);}
 function setTag(r,text,col){if(!r.tag)return;const cv=document.createElement('canvas');cv.width=128;cv.height=24;const g=cv.getContext('2d');g.font='italic bold 18px "Trebuchet MS",Tahoma,sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#000';g.strokeText(text,64,18);g.fillStyle=col;g.fillText(text,64,18);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.NoColorSpace;t.magFilter=THREE.NearestFilter;r.tag.material.map=t;r.tag.material.needsUpdate=true;r.tag.scale.set(1.9,.36,1);}
 // one pooled rider per slot, parked until someone takes that slot

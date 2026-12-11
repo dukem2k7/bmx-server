@@ -37,4 +37,4 @@ function frame(now){
   renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.autoClear=false;renderer.render(flareScene,flareCam);renderer.autoClear=true;
   renderer.setRenderTarget(null);renderer.render(postScene,postCam);drawUI(paused?0:dt);drawOverlays();}
 requestAnimationFrame(frame);
-window.__game={PROFILES,PROFILE,CHARS,netOnFinish,UPG,BC,applyWrap,payout,netSend,netLeave,placeAt,scYaw,heightAt,snapCam,VIEW,CPUS,SC,PADS,DARTS,GIFTS,scLocate,scAt,applyCpuSetup,giveBoost,shieldBurst,SET,STATS,CERTS:()=>CERTS,UI2:UI,frontItems,onFinish,NET,REMOTES,racers,serverNow,netCreate,netJoin,MAPKEY,HAZ,ZONES,surfAt,pickMap,UI,player,bot,RACE,Ns,start,newRace,TX,TZ,world,heading,useItem,BOXES,SLICKS,ROCKETS,BALLS};
+window.__game={dressRider,PROFILES,PROFILE,CHARS,netOnFinish,UPG,BC,applyWrap,payout,netSend,netLeave,placeAt,scYaw,heightAt,snapCam,VIEW,CPUS,SC,PADS,DARTS,GIFTS,scLocate,scAt,applyCpuSetup,giveBoost,shieldBurst,SET,STATS,CERTS:()=>CERTS,UI2:UI,frontItems,onFinish,NET,REMOTES,racers,serverNow,netCreate,netJoin,MAPKEY,HAZ,ZONES,surfAt,pickMap,UI,player,bot,RACE,Ns,start,newRace,TX,TZ,world,heading,useItem,BOXES,SLICKS,ROCKETS,BALLS};

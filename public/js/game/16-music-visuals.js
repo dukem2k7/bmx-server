@@ -73,7 +73,7 @@ function poseRider(r,dt,tw){
   const tdir=_v3.subVectors(J.chest,J.hip).normalize();
   J.neck.copy(J.chest).addScaledVector(tdir,.02);
   if(RS.bail){const hp=r.rag.head.position;J.head.set(hp.x,hp.y,hp.z);}
-  else{J.head.copy(J.chest).addScaledVector(tdir,.27).add(_v1.set(0,.07,.07)).add(RS.hO);
+  else{J.head.copy(J.chest).addScaledVector(tdir,.27).add(_v1.set(0,.07+(HEADS-1.3)*.2,.07)).add(RS.hO);
   ik(J.hipL,J.fL,.44,.44,pole.set(.25,.1,1),J.kL,J.ftL);ik(J.hipR,J.fR,.44,.44,pole.set(-.25,.1,1),J.kR,J.ftR);
   ik(J.shL,J.gL,.3,.29,pole.set(1,-.5,-.6),J.eL,J.hL);ik(J.shR,J.gR,.3,.29,pole.set(-1,-.5,-.6),J.eR,J.hR);}
   P.pelvis.position.copy(J.hip);P.pelvis.quaternion.setFromUnitVectors(UP,tdir);

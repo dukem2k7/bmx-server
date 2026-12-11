@@ -10,7 +10,7 @@ const R=rng(7);
 const fmt=t=>{if(!isFinite(t))return '--';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2);};
 
 // ================= constants
-const W=800,H=600,G=14,COMY=0.8,HEADS=1.3;
+const W=800,H=600,G=14,COMY=0.8,HEADS=1.85;   // big cartoon heads (Trike Racers style)
 const PEDAL_ACC=11,MAX_SPEED=18,SPIN_RATE=8,FLIP_RATE=8.5;
 const TW=8,WORLD=125;let LAPS=3;
 const UP=new V3(0,1,0);
