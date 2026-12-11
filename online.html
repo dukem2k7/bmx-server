@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bmxMertra - Online</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  #setup { display: none; color: #fff; font: italic bold 18px "Trebuchet MS", sans-serif; text-align: center; padding-top: 30vh; }
+</style>
+</head>
+<body>
+<div id="setup">Open this file and put your Render address on the GAME_URL line.</div>
+<iframe id="game" title="bmxMertra" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+<script>
+  // ---------------------------------------------------------------------------------
+  // Your online server's address from Render (no slash at the end):
+  var GAME_URL = "https://YOUR-GAME-NAME.onrender.com";
+  // ---------------------------------------------------------------------------------
+
+  // Neocities free sites can't open online connections themselves, so this page shows the game
+  // from your server in a full-window frame. Room links made in the lobby point back to this page.
+  var frame = document.getElementById("game");
+  if (GAME_URL.indexOf("YOUR-GAME-NAME") >= 0) {
+    frame.style.display = "none";
+    document.getElementById("setup").style.display = "block";
+  } else {
+    var here = location.href.split("#")[0];
+    var extra = location.hash.slice(1);              // e.g. room=ABCD when a friend opens a room link
+    frame.src = GAME_URL + "/#share=" + encodeURIComponent(here) + (extra ? "&" + extra : "");
+    frame.addEventListener("load", function () { try { frame.contentWindow.focus(); } catch (e) {} });
+    document.addEventListener("click", function () { try { frame.contentWindow.focus(); } catch (e) {} });
+  }
+</script>
+</body>
+</html>

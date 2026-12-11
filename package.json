@@ -1,0 +1,17 @@
+{
+  "name": "bmxmertra-server",
+  "version": "1.0.0",
+  "description": "Serves bmxMertra and relays online races over a secure WebSocket.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cannon-es": "0.20.0",
+    "three": "0.160.0",
+    "ws": "^8.18.0"
+  }
+}
