@@ -17,14 +17,19 @@ const UP=new V3(0,1,0);
 
 // ================= maps (one track is built per boot; picking another track reloads behind a PS2-style loading screen)
 const MAP_KEYS=['meadow','aztec','christmas'];
+// fightyards: closed combat arenas you still ride your BMX around (fy_ like the old CS maps)
+const FY_KEYS=['fy_skatepark','fy_christmas'];
 const MAPINFO={
   meadow:{id:'br_meadow',name:'MEADOW FIGURE 8',blurb:'THE CLASSIC. HAY BALES, CONES AND TWO BIG TABLETOPS.',thumb:'#d8b07a',bg:'#3c5a2a'},
   aztec:{id:'br_aztec',name:'AZTEC RUINS',blurb:'A JUNGLE TEMPLE RUN. DODGE THE BOULDER, SKIP THE MUD.',tip:'MUD PITS SLOW YOU RIGHT DOWN. STAY ON THE DRY SIDE!',thumb:'#e09a62',bg:'#23452c'},
-  christmas:{id:'br_christmas',name:'CHRISTMAS VILLAGE',blurb:'SNOW, BLACK ICE AND A TOY TRAIN THAT WAITS FOR NOBODY.',tip:'ICE KILLS YOUR GRIP. LINE UP YOUR TURN BEFORE YOU HIT IT',thumb:'#eef4ff',bg:'#2a3466'}};
+  christmas:{id:'br_christmas',name:'CHRISTMAS VILLAGE',blurb:'SNOW, BLACK ICE AND A TOY TRAIN THAT WAITS FOR NOBODY.',tip:'ICE KILLS YOUR GRIP. LINE UP YOUR TURN BEFORE YOU HIT IT',thumb:'#eef4ff',bg:'#2a3466'},
+  fy_skatepark:{id:'fy_skatepark',name:'SKATEPARK',blurb:'CONCRETE BANKS, A FUNBOX AND KICKERS. NOWHERE TO HIDE.',tip:'RIDE UP THE BANKS TO TURN AROUND FAST',thumb:'#c9ccd4',bg:'#3a3f52',arena:true,base:'meadow'},
+  fy_christmas:{id:'fy_christmas',name:'CHRISTMAS SQUARE',blurb:'A SNOWY TOWN SQUARE WITH A GIANT TREE AND A SLIPPERY ICE RINK.',tip:'THE ICE RINK IS FAST BUT YOU CAN\'T TURN ON IT',thumb:'#eef4ff',bg:'#2a3466',arena:true,base:'christmas'}};
 const HASHP=new URLSearchParams(location.hash.slice(1));
 let MAPKEY=HASHP.get('map');
 if(!MAPINFO[MAPKEY]){try{MAPKEY=localStorage.getItem('bmxm_map');}catch(e){}}
 if(!MAPINFO[MAPKEY])MAPKEY='meadow';
+const ARENA=!!MAPINFO[MAPKEY].arena,THEMEKEY=MAPINFO[MAPKEY].base||MAPKEY;
 const AUTOGO=HASHP.get('go')==='1';
 if(AUTOGO){try{history.replaceState(null,'','#map='+MAPKEY+(HASHP.get('share')?'&share='+encodeURIComponent(HASHP.get('share')):''));}catch(e){}}
 function crCurve(P){const n=P.length;return u=>{const t=(((u%1)+1)%1)*n,i=Math.floor(t),f=t-i,p0=P[(i-1+n)%n],p1=P[i%n],p2=P[(i+1)%n],p3=P[(i+2)%n],f2=f*f,f3=f2*f;
@@ -32,7 +37,9 @@ function crCurve(P){const n=P.length;return u=>{const t=(((u%1)+1)%1)*n,i=Math.f
 const CURVES={
   meadow:u=>{const t=3*Math.PI/2+.5+u*Math.PI*2,s=Math.sin(t),c=Math.cos(t),d=1+s*s;return[62*c/d,62*s*c/d*1.3];},
   aztec:crCurve([[-30,-58],[10,-60],[45,-55],[70,-38],[76,-10],[64,14],[54,34],[60,58],[42,77],[14,80],[-8,68],[-20,48],[-44,44],[-68,34],[-80,8],[-74,-22],[-58,-46]]),
-  christmas:crCurve([[-40,-52],[0,-56],[38,-52],[64,-34],[72,-6],[62,20],[66,46],[48,68],[18,68],[-2,52],[-28,58],[-58,52],[-74,26],[-74,-6],[-62,-36]])};
+  christmas:crCurve([[-40,-52],[0,-56],[38,-52],[64,-34],[72,-6],[62,20],[66,46],[48,68],[18,68],[-2,52],[-28,58],[-58,52],[-74,26],[-74,-6],[-62,-36]]),
+  // arenas keep a hidden loop round the middle (the game's track maths still wants one)
+  fy_skatepark:u=>[22*Math.cos(u*Math.PI*2),22*Math.sin(u*Math.PI*2)],fy_christmas:u=>[22*Math.cos(u*Math.PI*2),22*Math.sin(u*Math.PI*2)]};
 // jumps, surface patches and moving hazards, placed by arc-length fraction (f) or curve parameter (u)
 const MAPDEF={
   meadow:{jumps:[{u:.3536},{u:.8536}],zones:[],hz:null},
@@ -41,12 +48,13 @@ const MAPDEF={
     hz:{type:'boulder',f:.526}},
   christmas:{jumps:[{f:.065},{f:.27,h:1.15}],
     zones:[{f0:.64,f1:.69,l0:-4.1,l1:4.1,t:'ice'},{f0:.357,f1:.385,l0:.2,l1:4.1,t:'ice'},{f0:.94,f1:.955,l0:-4.1,l1:-.2,t:'ice'}],
-    hz:{type:'train',f:.877}}};
+    hz:{type:'train',f:.877}},
+  fy_skatepark:{jumps:[],zones:[],hz:null},fy_christmas:{jumps:[],zones:[],hz:null}};
 const MD=MAPDEF[MAPKEY];
 const LOOK={
   meadow:{fog:'#9d94b0',fn:70,ff:270,sun:[-60,40,-80],sunC:[.74,.68,.56],sky:[.58,.56,.66],gnd:[.36,.37,.29],flare:1,sunCol:'#fff3c8'},
   aztec:{fog:'#a9c2a0',fn:55,ff:245,sun:[55,62,-45],sunC:[.66,.6,.44],sky:[.5,.57,.5],gnd:[.3,.34,.22],flare:1,sunCol:'#fff6d0'},
-  christmas:{fog:'#aea7cc',fn:50,ff:235,sun:[-70,18,-62],sunC:[.66,.48,.46],sky:[.66,.7,.86],gnd:[.44,.42,.55],flare:.55,sunCol:'#ffc9b0'}}[MAPKEY];
+  christmas:{fog:'#aea7cc',fn:50,ff:235,sun:[-70,18,-62],sunC:[.66,.48,.46],sky:[.66,.7,.86],gnd:[.44,.42,.55],flare:.55,sunCol:'#ffc9b0'}}[THEMEKEY];
 // ---- profiles: every profile keeps its own records, stats, certificates and Briefcase.
 // Profile 1 uses the original save keys (so older saves carry straight over); the others use bmxm_p<id>_...
 const PROFILES=(()=>{try{const p=JSON.parse(localStorage.getItem('bmxm_profiles')||'null');if(p&&p.list&&p.list.length){if(!p.list.some(x=>x.id===p.active))p.active=p.list[0].id;return p;}}catch(e){}
@@ -87,7 +95,7 @@ const FOGC=new THREE.Color(LOOK.fog);
 scene.fog=new THREE.Fog(FOGC,LOOK.fn,LOOK.ff);
 const camera=new THREE.PerspectiveCamera(68,W/H,0.1,440);
 const sunDir=new V3(...LOOK.sun).normalize();
-const tSky=MAPKEY==='meadow'?img('sky'):skyTex(MAPKEY);tSky.wrapS=THREE.MirroredRepeatWrapping;tSky.wrapT=THREE.ClampToEdgeWrapping;tSky.repeat.set(4,1);tSky.minFilter=THREE.LinearFilter;tSky.generateMipmaps=false;
+const tSky=THEMEKEY==='meadow'?img('sky'):skyTex(THEMEKEY);tSky.wrapS=THREE.MirroredRepeatWrapping;tSky.wrapT=THREE.ClampToEdgeWrapping;tSky.repeat.set(4,1);tSky.minFilter=THREE.LinearFilter;tSky.generateMipmaps=false;
 const sky=new THREE.Mesh(new THREE.SphereGeometry(380,24,16),new THREE.MeshBasicMaterial({map:tSky,side:THREE.BackSide,depthWrite:false,fog:false}));
 sky.renderOrder=-1;scene.add(sky);
 // one shared light rig, evaluated per vertex like a fixed-function T&L card

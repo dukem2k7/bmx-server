@@ -132,6 +132,7 @@ function doPerfect(r,t){r.perfWin=null;giveBoost(r,t+.6,1080);
 function perfectLate(r){const w=r.perfWin;if(!w||clock-w.t>.09)return;r.perfWin=null;if(r.S.air||r.S.bailing)return;if(clock-(r.crossPrev??-9)>.3)doPerfect(r,w.bt);}
 function bail(r){
   const S=r.S,b=r.cb;if(S.bailing)return;
+  if(ARENA&&!r.remote)fyOnBail(r);
   S.bailing=true;S.bailT=0;S.charging=false;S.air=null;S.gnd=false;r.boostT=0;r.st=null;S.grounded=false;r.trickQ.length=0;r.pendingBail=false;
   r.root.updateMatrixWorld(true);
   const Jw={};for(const k in r.J)Jw[k]=r.riderRoot.localToWorld(r.J[k].clone());
@@ -173,11 +174,12 @@ function removeRag(r){if(!r.rag)return;for(const c of r.rag.cons)world.removeCon
 function flailRag(r){const rg=r.rag;if(!rg)return;
   const wMax=rg.settle?8:r.S.bailT<.9?16:12;for(const bd of rg.bodies){const w=bd.angularVelocity,l=w.length();if(l>wMax)w.scale(wMax/l,w);}
   if(!rg.settle&&r.S.bailT>.9&&rg.torso.velocity.length()<3){rg.settle=true;for(const bd of rg.bodies){bd.angularDamping=.8;bd.linearDamping=.25;}}}
-function placeAt(r,k,lat){
+function placeAt(r,k,lat){placeXZ(r,TX[k]+RX[k]*lat,TZ[k]+RZ[k]*lat,Math.atan2(DX[k],DZ[k]));r.idx=k;}
+// put a rider (back) on their bike, standing still at x,z facing yaw
+function placeXZ(r,x,z,yaw){
   const S=r.S,b=r.cb;removeRag(r);
   if(b.shapes.indexOf(r.shTorso)<0){b.removeShape(r.shWheelR);b.removeShape(r.shWheelF);b.addShape(r.shTorso,TORSO_OFF);b.addShape(r.shHead,HEAD_OFF);}
   b.quaternion.set(0,0,0,1);b.fixedRotation=true;b.mass=MASS;b.updateMassProperties();
-  const x=TX[k]+RX[k]*lat,z=TZ[k]+RZ[k]*lat,yaw=Math.atan2(DX[k],DZ[k]);
   b.position.set(x,heightAt(x,z)+COMY-.03,z);b.quaternion.setFromEuler(0,yaw,0);
   b.velocity.setZero();b.angularVelocity.setZero();b.force.setZero();b.torque.setZero();b.wakeUp();
   S.pos.set(x,b.position.y,z);S.speed=0;S.vF=0;S.vel.set(0,0,0);S.grounded=true;S.gnd=true;S.air=null;S.bailing=false;S.steer=0;S.charging=false;S.contacts=2;S.delta=0;
@@ -186,8 +188,8 @@ function placeAt(r,k,lat){
   r.body.add(r.riderRoot);r.riderRoot.position.set(0,0,0);r.riderRoot.quaternion.identity();r.RS.bail=false;r.RS.hO.set(0,0,0);r.RS.hV.set(0,0,0);
   syncRoot(r);r.VS.prevV.set(0,0,0);
   b.collisionFilterMask=G_GROUND|G_BIKE|G_PROP|G_WALL;r.sunk=false;r.onSC=false;r.iceT=0;r.perfWin=null;
-  r.idx=k;r.trickQ.length=0;r.stuckT=0;r.pendingBail=false;}
-function respawnOnTrack(r){
+  r.idx=nearIdx(x,z,0,0,Ns-1).i;r.trickQ.length=0;r.stuckT=0;r.pendingBail=false;}
+function respawnOnTrack(r){if(ARENA){fyRespawn(r);return;}
   // failed the risky bit (or wandered off the path): back to the shortcut entrance. Crashed after clearing it: carry on from there
   if(SC&&(r.sunk||r.wideT>0||(r.onSC&&r.scS<SC.sc+SC.ra+1))){const k0=(SC.k0-5+Ns)%Ns;r.prog+=((k0-r.idx)%Ns+Ns+Ns/2)%Ns-Ns/2;r.idx=k0;r.onSC=false;r.wideT=0;}
   let k=r.idx;
@@ -205,7 +207,8 @@ function postStep(r,dt){if(r.remote){if(r.S.bailing){r.S.bailT+=dt;flailRag(r);}
     if(b.velocity.y>S.vF*Math.sin(S.gTh)+2.5)startAir(r);           // sprung / knocked upward
     else{const d=S.gY-b.position.y;
       if(d>-.45&&d<.5){b.position.y=S.gY;b.velocity.y=S.vF*Math.sin(S.gTh);}   // stick to the dirt
-      else if(d<=-.45)startAir(r);}}                                    // rolled off an edge
+      else if(d<=-.45)startAir(r);
+      else if(ARENA){b.position.x-=b.velocity.x*STEP*3;b.position.z-=b.velocity.z*STEP*3;b.velocity.x*=-.35;b.velocity.z*=-.35;S.vF=S.speed=-S.vF*.35;}}}   // rode into the side of a ramp: bounce off it                                    // rolled off an edge
   else if(S.air){const A=S.air;if(A.t>.05&&scWall(r))return;
     if((A.t>.08&&b.position.y<=S.gY+.12&&b.velocity.y<=1.5)||(A.t>.3&&Math.abs(b.velocity.y)<.4&&b.position.y<S.gY+.7)){b.position.y=Math.max(b.position.y,S.gY);land(r);if(S.bailing)return;}}
   S.grounded=S.gnd;
@@ -226,7 +229,7 @@ function updateProgress(r,dt){
   const d=((n.i-r.idx)%Ns+Ns+Ns/2)%Ns-Ns/2;r.prog+=d;r.idx=n.i;r.lat=lat;
   r.offTrack=!r.onSC&&Math.abs(lat)>TW/2+.3&&!nearJump(n.i);
   if(RACE.state!=='race')return;
-  while(!r.finished&&r.prog>=(r.lapsDone+1)*Ns){
+  while(!ARENA&&!r.finished&&r.prog>=(r.lapsDone+1)*Ns){
     r.lapsDone++;const lt=RACE.t-r.lapStart;r.lapStart=RACE.t;if(lt<r.bestLap)r.bestLap=lt;
     if(r.lapsDone>=LAPS){r.finished=true;r.finishTime=RACE.t;r.place=++RACE.finishOrder;onFinish(r);}
     else if(r.isPlayer){sfx.lap();pop(r.lapsDone===LAPS-1?'FINAL LAP!':'LAP '+(r.lapsDone+1),'#2ee6ff');}}
@@ -254,7 +257,7 @@ function aiShortcut(r,dt){if(!SC||r.finished||r===player||NET.inRace)return fals
   if(L.s>SC.L-14&&S.speed>13.5){inp.up=false;inp.down=S.speed>15.5;}   // ease off before merging back in
   if(SC.kind==='chasm'&&r.onSC&&!r.noHop){const g=SC.sc-2.2-r.scS;if(g<5.5&&g>.9)inp.jump=true;}
   return true;}
-function aiThink(r,dt){
+function aiThink(r,dt){if(ARENA)return aiArena(r,dt);
   const S=r.S,inp=r.input;inp.leanF=inp.leanB=false;inp.leanAx=0;inp.left=inp.right=inp.down=inp.jump=false;inp.up=false;inp.steer=0;
   if(S.bailing)return;
   r.laneT-=dt;if(r.laneT<0){r.laneT=2+R()*3;r.laneTarget=(R()-.5)*3.2;}

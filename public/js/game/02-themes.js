@@ -7,7 +7,7 @@ const HAZ=[],ZONES=[],MAPFX=[],BLOCK=[];let SNOWFX=null;
 const blocked=(x,z,pad=0)=>BLOCK.some(b=>(x-b.x)**2+(z-b.z)**2<(b.r+pad)**2);
 const CROSS=[];for(let k=0;k<Ns;k++){let c=false;for(let j=0;j<Ns;j+=2){if(kd(j,k)<30)continue;if((TX[j]-TX[k])**2+(TZ[j]-TZ[k])**2<(TW*1.4)**2){c=true;break;}}CROSS.push(c);}
 for(const z of MD.zones)ZONES.push({k0:Math.round(z.f0*Ns),k1:Math.round(z.f1*Ns),l0:z.l0,l1:z.l1,t:z.t});
-function surfAt(r){if(r.onSC)return SC.kind==='ice'&&scInPit(r.S.pos.x,r.S.pos.z)?'ice':null;if(r.lat===undefined)return null;for(const z of ZONES)if(r.idx>=z.k0&&r.idx<=z.k1&&r.lat>=z.l0&&r.lat<=z.l1)return z.t;return null;}
+function surfAt(r){if(ARENA)return fySurf(r.S.pos.x,r.S.pos.z);if(r.onSC)return SC.kind==='ice'&&scInPit(r.S.pos.x,r.S.pos.z)?'ice':null;if(r.lat===undefined)return null;for(const z of ZONES)if(r.idx>=z.k0&&r.idx<=z.k1&&r.lat>=z.l0&&r.lat<=z.l1)return z.t;return null;}
 let DUSTC="#c9a77c",OFFC="#7fae55",DUSTA=1;
 const tGlow=tex(32,32,g=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);},true);
 function glow(c,s,o=.85){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tGlow,color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.setScalar(s);return sp;}
@@ -32,7 +32,8 @@ function billboards(map,tint,pts,w,h,smin,smax,trunk){const n=pts.length;if(!n)r
   const o=new THREE.Object3D();pts.forEach(([x,z],i)=>{const s=smin+R()*(smax-smin);o.rotation.set(0,R()*6,0);o.scale.set(s,s,s);
     if(tr){o.position.set(x,.8*s,z);o.updateMatrix();tr.setMatrixAt(i,o.matrix);}o.position.set(x,(trunk?1.1:0)*s,z);o.updateMatrix();crown.setMatrixAt(i,o.matrix);});
   scene.add(crown);if(tr)scene.add(tr);}
-function instanced(geo,mat,list,colors){const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((mx,i)=>{m.setMatrixAt(i,mx);if(colors)m.setColorAt(i,new THREE.Color(colors[i%colors.length]));});scene.add(m);return m;}
+function instancedTo(parent,geo,mat,list,colors){const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((mx,i)=>{m.setMatrixAt(i,mx);if(colors)m.setColorAt(i,new THREE.Color(colors[i%colors.length]));});parent.add(m);return m;}
+function instanced(geo,mat,list,colors){return instancedTo(scene,geo,mat,list,colors);}
 const mx4=(x,y,z,ry=0,s=1,rx=0,rz=0)=>{_o3.position.set(x,y,z);_o3.rotation.set(rx,ry,rz);_o3.scale.setScalar(s);_o3.updateMatrix();return _o3.matrix.clone();};
 
 // ---------------------------------------------------------------- themes
@@ -193,24 +194,28 @@ function themeChristmas(){
       const brim=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,8),hatM);brim.position.y=.64;g.add(brim);const top=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.22,8),hatM);top.position.y=.75;g.add(top);
       g.rotation.y=R()*6;const w=new THREE.Group();w.add(g);return w;},shape:()=>new CANNON.Cylinder(.24,.34,1.2,8),y:.6,mass:3};
   T.knockPts=()=>{const p=[];for(let k=0;k<Ns;k+=9){if(Math.abs(CV[k])<.035||nearHz(k,10))continue;const s=CV[k]>0?-1:1;if(R()<.5)p.push([TX[k]+RX[k]*s*(TW/2+1.2),TZ[k]+RZ[k]*s*(TW/2+1.2)]);}return p;};
-  T.decor=()=>{
-    // the big tree on the frozen pond in the middle
-    const CX=0,CZ=-4;BLOCK.push({x:CX,z:CZ,r:20});
-    const pond=new THREE.Mesh(new THREE.CircleGeometry(15,24).rotateX(-Math.PI/2),phm({color:'#bfe4ff',shininess:120,specular:'#ffffff'}));pond.position.set(CX,.02,CZ);scene.add(pond);
-    const pg=new THREE.Mesh(new THREE.TorusGeometry(15,.6,4,24).rotateX(Math.PI/2),lam('#f6f9ff'));pg.position.set(CX,.1,CZ);scene.add(pg);
+  // the big christmas tree (scaled down for the fightyard)
+  T.bigTree=(CX,CZ,sc=1)=>{const G0=new THREE.Group();const scene0=scene;{const scene=G0;
     const tm=lam('#1d6a34'),tm2=lam('#e8f0fa');
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.2,4,7),lam('#5a3a22'));trunk.position.set(CX,2,CZ);scene.add(trunk);
     const tiers=[[9,10,7],[7.4,9,13],[5.6,8,18.5],[3.6,7,23.5]];
     for(const [r,h,y] of tiers){const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),tm);c.position.set(CX,y,CZ);scene.add(c);const s=new THREE.Mesh(new THREE.ConeGeometry(r*.55,h*.42,10),tm2);s.position.set(CX,y+h*.3,CZ);scene.add(s);}
     const orn=[],oc=[];for(let i=0;i<90;i++){const t=R(),y=3+t*24,rr=(1-t)*8.6+.8,a=R()*Math.PI*2;orn.push(mx4(CX+Math.cos(a)*rr,y,CZ+Math.sin(a)*rr,0,1));}
-    const om=instanced(new THREE.SphereGeometry(.42,7,5),vmat({unlit:true}),orn,bulbCols);
+    const om=instancedTo(scene,new THREE.SphereGeometry(.42,7,5),vmat({unlit:true}),orn,bulbCols);
     const spiral=[];for(let i=0;i<120;i++){const t=i/120,y=2.5+t*24,rr=(1-t)*9+.6,a=t*Math.PI*12;spiral.push(mx4(CX+Math.cos(a)*rr,y,CZ+Math.sin(a)*rr,0,1));}
-    const sm=instanced(new THREE.SphereGeometry(.16,5,4),vmat({unlit:true,color:'#fff6c0'}),spiral);
+    const sm=instancedTo(scene,new THREE.SphereGeometry(.16,5,4),vmat({unlit:true,color:'#fff6c0'}),spiral);
     let tw=0;MAPFX.push(dt=>{tw+=dt;if(tw<.3)return;tw=0;const ph0=(clock*3|0)%4;for(let i=0;i<spiral.length;i++)sm.setColorAt(i,new THREE.Color((i+ph0)%4?'#fff6c0':'#806a30'));sm.instanceColor.needsUpdate=true;});
     const st=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.9:2.1,a=i/10*Math.PI*2+Math.PI/2;i?st.lineTo(Math.cos(a)*r,Math.sin(a)*r):st.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
     const star=new THREE.Mesh(new THREE.ExtrudeGeometry(st,{depth:.5,bevelEnabled:false}),vmat({unlit:true,color:'#ffe14a',side:DS}));star.position.set(CX,28.6,CZ);scene.add(star);
     const sg=glow('#ffe890',9,.9);sg.position.set(CX,28.8,CZ);scene.add(sg);MAPFX.push(()=>{star.rotation.y=clock*.8;sg.scale.setScalar(8+Math.sin(clock*3)*1.2);});
-    const gifts=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2+R()*.3,rr=10+R()*1.5;gifts.push(mx4(CX+Math.cos(a)*rr,.45,CZ+Math.sin(a)*rr,R()*3,.9+R()*.5));}instanced(T.barrier.geo,T.barrier.mat,gifts,T.barrier.colors);
+    const gifts=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2+R()*.3,rr=10+R()*1.5;gifts.push(mx4(CX+Math.cos(a)*rr,.45,CZ+Math.sin(a)*rr,R()*3,.9+R()*.5));}instancedTo(scene,T.barrier.geo,T.barrier.mat,gifts,T.barrier.colors);
+    }G0.position.set(CX*(1-sc),0,CZ*(1-sc));G0.scale.setScalar(sc);scene0.add(G0);return G0;};
+  T.decor=()=>{
+    if(!ARENA){
+    const CX=0,CZ=-4;BLOCK.push({x:CX,z:CZ,r:20});
+    const pond=new THREE.Mesh(new THREE.CircleGeometry(15,24).rotateX(-Math.PI/2),phm({color:'#bfe4ff',shininess:120,specular:'#ffffff'}));pond.position.set(CX,.02,CZ);scene.add(pond);
+    const pg=new THREE.Mesh(new THREE.TorusGeometry(15,.6,4,24).rotateX(Math.PI/2),lam('#f6f9ff'));pg.position.set(CX,.1,CZ);scene.add(pg);
+    T.bigTree(CX,CZ,1);
     // lamp posts with warm bulbs
     for(let k=12;k<Ns;k+=30){if(nearHz(k,8))continue;const s=(k/30|0)%2?1:-1,p=atK(k,s*(TW/2+4.2));if(blocked(p.x,p.z))continue;
       scene.add(tube(p,p.clone().setY(3.4),.08,lam('#1d3a2a'),6));const arm=p.clone().setY(3.4).add(new V3(-RX[k]*s*.7,0,-RZ[k]*s*.7));scene.add(tube(p.clone().setY(3.4),arm,.05,lam('#1d3a2a'),5));
@@ -218,6 +223,7 @@ function themeChristmas(){
     // giant candy canes
     const cm=lam('#fff',{map:candy});const caneGeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0,0,0),new V3(0,3,0),new V3(.1,3.7,0),new V3(.6,4,0),new V3(1.1,3.7,0),new V3(1.2,3.2,0)]),16,.17,6,false);
     for(let k=20;k<Ns;k+=47){if(nearHz(k,8))continue;for(const s of[-1,1]){const p=atK(k+(s>0?0:20),s*(TW/2+5.5));if(blocked(p.x,p.z))continue;placeM(new THREE.Mesh(caneGeo,cm),p,R()*6,1);}}
+    }
     // snowy pines
     const tPine=tex(64,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#5a3a22';g.fillRect(28,108,8,20);
       for(let i=0;i<5;i++){const y0=10+i*20,hw=10+i*5.5;g.fillStyle=['#1e5a30','#22663a','#1a5030'][i%3];g.beginPath();g.moveTo(32,y0-8);g.lineTo(32+hw,y0+24);g.lineTo(32-hw,y0+24);g.closePath();g.fill();
@@ -247,5 +253,5 @@ function themeChristmas(){
       if(y<c.y-6)y+=30;if(y>c.y+24)y-=30;if(x<c.x-35)x+=70;if(x>c.x+35)x-=70;if(z<c.z-35)z+=70;if(z>c.z+35)z-=70;sp[i*3]=x;sp[i*3+1]=y;sp[i*3+2]=z;}sgeo.attributes.position.needsUpdate=true;});};
   return T;}
 
-const TH=MAPKEY==='aztec'?themeAztec():MAPKEY==='christmas'?themeChristmas():themeMeadow();
+const TH=THEMEKEY==='aztec'?themeAztec():THEMEKEY==='christmas'?themeChristmas():themeMeadow();
 if(TH.rampTop){mRamp=TH.rampTop;mWood=TH.rampSide;mLip=TH.lip;}

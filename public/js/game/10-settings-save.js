@@ -1,6 +1,6 @@
 'use strict';
 // ================= front end, Trike Racers style: icon menus, settings, certificates, save file, changelog
-const GAME_VERSION='BETA 1.7';
+const GAME_VERSION='BETA 1.8';
 const ICON={};for(const k in UIICONS){const im=new Image();im.src=UIICONS[k];ICON[k]=im;}
 function icon(k,cx,cy,s,alpha=1,gray=false){const im=ICON[k];if(!im||!im.complete)return;hx.save();hx.globalAlpha=alpha;if(gray)hx.filter='grayscale(1) brightness(.85)';
   hx.imageSmoothingEnabled=true;hx.drawImage(im,Math.round(cx-s/2),Math.round(cy-s/2),Math.round(s),Math.round(s));hx.restore();}
@@ -10,7 +10,7 @@ function rr(x,y,w,h,r){hx.beginPath();hx.moveTo(x+r,y);hx.arcTo(x+w,y,x+w,y+h,r)
 const KDEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',cross:'KeyK',circle:'KeyL',square:'KeyJ',triangle:'KeyI',l1:'KeyQ',r1:'KeyE',l2:'Digit1',r2:'Digit3',start:'Enter',select:'Backspace'};
 const SET_DEF={master:8,music:7,sfx:8,mute:false,res:0,dither:true,draw:1,particles:2,shake:true,flare:true,fps:false,fov:0,weather:true,
   steer:1,invert:false,autoPedal:false,rumble:true,hints:true,lang:'en',server:'',smooth:1,autosave:true,binds:null,
-  cpu1:1,cpu2:2,cpu3:3,skill:1,laps:1,items:true};
+  cpu1:1,cpu2:2,cpu3:3,skill:1,laps:1,items:true,fymode:0,fytime:1};
 const SET=Object.assign({},SET_DEF);try{Object.assign(SET,JSON.parse(localStorage.getItem('bmxm_settings')||'{}'));}catch(e){}
 SET.binds=Object.assign({},KDEF,SET.binds||{});
 function saveSettings(){try{localStorage.setItem('bmxm_settings',JSON.stringify(SET));}catch(e){}}
@@ -28,7 +28,7 @@ const keyName=c=>!c?'-':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.s
 
 // ---------------------------------------------------------------- save data: records, stats, certificates
 const SAVE_KEYS=k=>k.startsWith('bmxm_')&&k!=='bmxm_backup';
-const STATS_DEF={races:0,wins:0,online:0,onlineWins:0,crashes:0,tricks:0,items:0,turbo:0,km:0,topSpeed:0,bestAir:0,bestCash:0,cash:0,cleanWins:0,perfects:0,shortcuts:0,trackWins:{}};
+const STATS_DEF={races:0,wins:0,online:0,onlineWins:0,crashes:0,tricks:0,items:0,turbo:0,km:0,topSpeed:0,bestAir:0,bestCash:0,cash:0,cleanWins:0,perfects:0,shortcuts:0,trackWins:{},kos:0,fyMatches:0,fyWins:0,caps:0};
 function loadJ(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v?Object.assign(JSON.parse(JSON.stringify(d)),v):JSON.parse(JSON.stringify(d));}catch(e){return JSON.parse(JSON.stringify(d));}}
 const STATS=loadJ(PK('stats'),STATS_DEF);let CERTS=loadJ(PK('certs'),{});
 const lapKey=(k,id)=>PK('bestlap'+(k==='meadow'?'':'_'+k),id);
@@ -67,6 +67,9 @@ const CERT_LIST=[
   ['tricks','TRICK MASTER','LAND 100 TRICKS.',()=>STATS.tricks>=100],
   ['cash','STUNT STAR','EARN $1,000 STUNT CASH IN ONE RACE.',()=>STATS.bestCash>=1000],
   ['turbo','TURBO TIMING','NAIL A TURBO START.',()=>STATS.turbo>=1],
+  ['brawler','BRAWLER','KNOCK OUT 25 RIDERS IN FIGHTYARDS.',()=>(STATS.kos||0)>=25],
+  ['yardboss','YARD BOSS','WIN 5 FIGHTYARD MATCHES.',()=>(STATS.fyWins||0)>=5],
+  ['flagger','FLAG RUNNER','CAPTURE 5 FLAGS.',()=>(STATS.caps||0)>=5],
   ['items','ITEM HOARDER','USE 100 POWER-UPS.',()=>STATS.items>=100],
   ['crash','CRASH TEST DUMMY','BAIL 50 TIMES.',()=>STATS.crashes>=50],
   ['marathon','MARATHON','RIDE 25 KM IN TOTAL.',()=>STATS.km>=25],

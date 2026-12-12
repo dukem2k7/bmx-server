@@ -87,11 +87,12 @@ function netGo(m){
   if(m.map!==MAPKEY){netCheckMap();return;}
   audioInit();NET.inRace=true;UI.sub=null;UI.netMenu=false;paused=false;
   for(const r of REMOTES)parkRemote(r);hideBot();
-  const me=m.riders.find(x=>x.id===NET.id);paint(player,PAL[me?me.slot:0]);player.mapCol=PAL[me?me.slot:0].col;
+  const me=m.riders.find(x=>x.id===NET.id);player.netSlot=me?me.slot:0;if(NET.room)NET.room.mode=m.mode||NET.room.mode;paint(player,PAL[me?me.slot:0]);player.mapCol=PAL[me?me.slot:0].col;
   for(const info of m.riders)if(info.id!==NET.id)activateRemote(REMOTES[info.slot],info);
   newRace();if(player.wrapId)applyWrap(player,player.wrapId);dressRider(player,myChar().pal);netSend({t:'e',k:'wrap',w:BC.wrap});netSend({t:'e',k:'char',c:PROFILE().char|0});
   for(const r of racers){const slot=r===player?(me?me.slot:0):r.slot,row=slot>>1,k=Ns-7-row*5,lat=slot%2?1.7:-1.7;
     placeAt(r,k,lat);r.prog=-7-row*5;r.idx=k;if(r.remote){kinematic(r);r.auto=false;}}
+  if(ARENA){for(const r of racers)if(r.remote)r.team=r.slot%2?'blue':'red';fyPlaceAll();}
   RACE.state='countdown';RACE.count=.6+clamp((m.at-serverNow())/1000,1,6);RACE.lastCount=4;snapCam();UI.hintT=10;
   netWhere();}
 function netEndRace(){if(!NET.inRace&&!REMOTES.some(r=>r.active)){paint(player,PAL[0]);dressRider(player,myChar().pal);player.mapCol='#ffe14a';return;}
@@ -109,12 +110,12 @@ function netTick(dt){
     const fl=(S.grounded?1:0)|(S.pedaling?2:0)|(S.braking?4:0)|(S.charging?8:0)|(S.bailing?16:0);
     netSend({t:'s',ts:Math.round(serverNow()),p:[f3(b.position.x),f3(b.position.y),f3(b.position.z)],q:[f3(q.x),f3(q.y),f3(q.z),f3(q.w)],v:[f2(b.velocity.x),f2(b.velocity.y),f2(b.velocity.z)],
       sp:f2(S.speed),dl:f2(S.delta||0),fl,lv:f2(P.leanVis||0),tk:A&&A.cur?A.cur.id:0,tt:A&&A.cur?f2(A.cur.t):0,fp:A?f2(A.flip||0):0,
-      pg:Math.round(P.prog*10)/10,lp:P.lapsDone,ix:P.idx,ft:P.finished?f2(P.finishTime):0,sh:P.shieldT>0?1:0,bo:P.boostT>0?1:0});}
+      pg:Math.round(P.prog*10)/10,lp:P.lapsDone,ix:P.idx,ft:P.finished?f2(P.finishTime):0,sh:P.shieldT>0?1:0,bo:P.boostT>0?1:0,hp:ARENA?Math.ceil(P.hp??100):undefined});}
   // other riders: predict where they are *now* from their last update (position + velocity), then ease any error away
   const now=serverNow(),kp=1-Math.exp(-dt*[14,9,5][SET.smooth]),kq=1-Math.exp(-dt*14);
   for(const r of REMOTES){if(!r.active||!r.snaps.length)continue;const sn=r.snaps,L=sn[sn.length-1],S=r.S,bd=r.cb;
     while(sn.length>4)sn.shift();
-    r.prog=L.pg;r.lapsDone=L.lp;r.idx=L.ix;
+    r.prog=L.pg;r.lapsDone=L.lp;r.idx=L.ix;if(L.hp!=null)r.hp=L.hp;
     if(L.ft&&!r.finished){r.finished=true;r.finishTime=L.ft;netRemoteFinish(r);}
     const bailing=!!(L.fl&16);
     if(bailing&&!S.bailing){bd.type=CANNON.Body.DYNAMIC;bd.velocity.set(L.v[0],L.v[1],L.v[2]);bail(r);r.np=null;continue;}
@@ -144,7 +145,8 @@ function netEvent(m){const r=remoteById(m.id);
   else if(m.k==='buff'&&r&&!r.S.bailing&&BUFFS[m.it]){r.buff=m.it;r.broll=0;useBuff(r);}
   else if(m.k==='char'&&r&&r.remote&&CHARS[m.c])dressRider(r,CHARS[m.c].pal);
   else if(m.k==='wrap'&&r&&r.remote)applyWrap(r,WRAP[m.w]&&m.w!=='stock'?m.w:null);
-  else if(m.k==='burst'&&r&&!r.S.bailing){r.shieldT=Math.max(r.shieldT,.1);shieldBurst(r);}}
+  else if(m.k==='burst'&&r&&!r.S.bailing){r.shieldT=Math.max(r.shieldT,.1);shieldBurst(r);}
+  else if(ARENA&&(m.k==='ko'||m.k==='coin'||m.k==='drop'||m.k==='flag'||m.k==='crate'))fyNet(m,r);}
 function netRemoteFinish(r){pop(r.name+' FINISHED!',r.mapCol);if(UI.results&&NET.inRace)UI.results=netResults(player);}
 function raceRank(){return[...racers].sort((a,b)=>(a.finished&&b.finished)?a.finishTime-b.finishTime:a.finished?-1:b.finished?1:b.prog-a.prog);}
 const ORD=n=>n+(['ST','ND','RD'][n-1]||'TH');
@@ -159,10 +161,13 @@ function netMenuItems(){
   if(UI.netMenu)return[['RESUME',()=>{UI.netMenu=false;}],['LEAVE ROOM',netLeave]];
   if(UI.sub==='online')return[['CREATE ROOM',netCreate],['JOIN ROOM',()=>{UI.typing={kind:'code',buf:''};}],['NAME: '+NET.name,()=>{UI.typing={kind:'name',buf:NET.name};}],['BACK',()=>{if(!NET.room)netLeave();UI.sub=null;UI.menu=0;NET.err='';}]];
   if(UI.sub==='lobby'){const R0=NET.room;if(!R0)return[['LEAVE ROOM',netLeave]];
-    return NET.host?[['START RACE',()=>{NET.err='';netSend({t:'start'});}],['TRACK: '+MAPINFO[R0.map].name,()=>netCycleMap(1)],['LEAVE ROOM',netLeave]]:[['LEAVE ROOM',netLeave]];}
+    const fy=MAPINFO[R0.map]&&MAPINFO[R0.map].arena;
+    return NET.host?[[fy?'START MATCH':'START RACE',()=>{NET.err='';netSend({t:'start'});}],[(fy?'ARENA: ':'TRACK: ')+MAPINFO[R0.map].name,()=>netCycleMap(1)],...(fy?[['MODE: '+FY_MODE_NAME[R0.mode||'ffa'],()=>netCycleMode(1)]]:[]),['LEAVE ROOM',netLeave]]:[['LEAVE ROOM',netLeave]];}
   if(NET.inRace&&RACE.state==='done'&&UI.resShow)return[['BACK TO LOBBY',netToLobby],['LEAVE ROOM',netLeave]];
   return null;}
-function netCycleMap(d){if(!NET.host||!NET.room)return;const i=MAP_KEYS.indexOf(NET.room.map);netSend({t:'map',map:MAP_KEYS[(i+d+MAP_KEYS.length)%MAP_KEYS.length]});}
+const ALL_MAPS=[...MAP_KEYS,...FY_KEYS];
+function netCycleMap(d){if(!NET.host||!NET.room)return;const i=ALL_MAPS.indexOf(NET.room.map);netSend({t:'map',map:ALL_MAPS[(i+d+ALL_MAPS.length)%ALL_MAPS.length]});}
+function netCycleMode(d){if(!NET.host||!NET.room)return;const i=FY_MODES.indexOf(NET.room.mode||'ffa');netSend({t:'mode',mode:FY_MODES[(i+d+FY_MODES.length)%FY_MODES.length]});}
 function netTypeKey(e){const T0=UI.typing,max=T0.kind==='code'?4:10;
   if(e.code==='Escape'){UI.typing=null;return;}
   if(e.code==='Backspace'){T0.buf=T0.buf.slice(0,-1);return;}
@@ -184,7 +189,7 @@ function drawLobby(){const R0=NET.room;T('ONLINE LOBBY',400,22,40,...GR.y,'c');
   const link=NET_SHARE?NET_SHARE+'#room='+R0.code:(location.protocol==='http:'||location.protocol==='https:')?location.origin+location.pathname+'#room='+R0.code:'';
   if(link){T('OR SHARE THIS LINK:',210,196,11,...GR.k,'c');T(link.replace(/^https?:\/\//,''),210,212,link.length>40?10:12,...GR.c,'c');}
   hx.fillStyle='#05060c';hx.fillRect(60,240,300,120);drawThumb(R0.map,210,300,250,100,4);
-  T(MAPINFO[R0.map].name,210,366,16,...GR.w,'c');rich(MAPINFO[R0.map].id+(NET.host?'   {LSlr} CHANGE':''),210,386,11,...GR.k,'c');
+  T(MAPINFO[R0.map].name,210,366,16,...GR.w,'c');rich(MAPINFO[R0.map].arena?FY_MODE_NAME[R0.mode||'ffa']+(NET.host?'   {LSlr} CHANGE':''):MAPINFO[R0.map].id+(NET.host?'   {LSlr} CHANGE':''),210,386,11,...GR.k,'c');
   bevel(400,86,360,318,.75);const pl=[...R0.players].sort((a,b)=>a.slot-b.slot);T('RIDERS  '+pl.length+'/4',580,98,14,...GR.k,'c');
   for(let s=0;s<4;s++){const p=pl.find(x=>x.slot===s),y=126+s*68;bevel(414,y,332,58,.5,p&&p.id===NET.id?'26,58,170':'0,0,0');
     hx.fillStyle=PAL[s].col;hx.fillRect(424,y+10,8,38);
@@ -193,7 +198,7 @@ function drawLobby(){const R0=NET.room;T('ONLINE LOBBY',400,22,40,...GR.y,'c');
     const st=!p.on?['RECONNECTING...',GR.r]:p.where==='race'?['RACING',GR.c]:p.map===R0.map?['READY',GR.g]:['LOADING TRACK...',GR.k];T(st[0],444,y+34,12,...st[1]);}
   const allReady=pl.every(p=>!p.on||(p.where==='lobby'&&p.map===R0.map));
   const status=NET.err||(R0.state==='race'?'A RACE IS STILL GOING. HANG TIGHT...':!allReady?'WAITING FOR EVERYONE TO LOAD THE TRACK...':NET.host?(pl.length<2?'WAITING FOR RIDERS... (YOU CAN ALSO START SOLO)':'EVERYONE IS READY. START WHEN YOU LIKE!'):'WAITING FOR THE HOST TO START...');
-  if(NET.err){const mw=rich(status,0,0,13,...GR.w,'l',-1);icon('warning',Math.round(400-mw/2-16),423,24);}T(status,400,414,13,...(NET.err?GR.r:GR.w),'c');drawMenu(netMenuItems(),448);
+  if(NET.err){const mw=rich(status,0,0,13,...GR.w,'l',-1);icon('warning',Math.round(400-mw/2-16),423,24);}T(status,400,NET.host&&MAPINFO[R0.map].arena?400:414,13,...(NET.err?GR.r:GR.w),'c');{const it=netMenuItems();drawMenu(it,it.length>3?424:448);}
   rich(NET.host?'{LSud} SELECT   {x} OK   {LSlr} TRACK':'{x} OK',10,578,11,...GR.k);T('PING '+Math.round(NET.rtt)+' MS',790,578,11,...GR.k,'r');}
 function drawNetMenu(){hx.fillStyle='rgba(0,0,16,.5)';hx.fillRect(0,0,800,600);T('ONLINE RACE',400,170,48,...GR.w,'c');T('THE RACE KEEPS GOING WHILE THIS MENU IS OPEN',400,236,13,...GR.k,'c');drawMenu(netMenuItems(),300);}
 // arriving from a shared link (#room=CODE) or coming back after a track change (#room=CODE&tok=...)

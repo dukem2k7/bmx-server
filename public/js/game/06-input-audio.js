@@ -58,6 +58,7 @@ function newRace(){
   const n=racers.length,slots=n<=2?[[Ns-7,-1.7],[Ns-7,1.7]]:[[Ns-6,-1.7],[Ns-6,1.7],[Ns-11,-1.7],[Ns-11,1.7]];
   racers.forEach((r,i)=>{const sl=n<=2?slots[i]:slots[r===player?n-1:i-1],k=sl[0],lat=sl[1];placeAt(r,k,lat);r.prog=k-Ns;r.idx=k;r.onSC=false;r.scGo=false;r.scLap=-1;r.wideT=0;r.charges=0;r.padCd=0;r.lapsDone=0;r.lapStart=0;r.bestLap=Infinity;r.finished=false;r.finishTime=Infinity;r.auto=r!==player&&!r.remote;r.S.score=0;r.S.cash=0;r.st=null;r.maxPedal=13.5;r.stuckT=0;r.jumpLock=true;r.trickQ.length=0;});
   RACE.state='intro';RACE.introT=0;RACE.count=3.6;RACE.lastCount=4;RACE.t=0;RACE.finishOrder=0;RACE.falseStart=false;RACE.wTime=0;clearItems();racers.forEach(r=>{r.item=null;r.roll=0;r.boostT=0;r.shieldT=0;r.stallT=0;r.itemT=0;resetCombat(r);});TRI.down=false;TRI.done=true;
+  if(ARENA)matchStart();
   snapCam();hideCombo(true);}
 function togglePause(){if(RACE.state!=='race'&&RACE.state!=='countdown')return;if(NET.inRace){UI.netMenu=!UI.netMenu;UI.menu=0;return;}paused=!paused;UI.menu=0;for(const k in keys)keys[k]=false;}
 

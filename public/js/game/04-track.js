@@ -1,6 +1,6 @@
 'use strict';
 // ================= heightfield obstacles
-const OB=[];
+const OB=[];let RAMP_UP=false;   // fightyard ramps face up so they catch the light
 function heightAt(x,z){let h=0;for(let i=0;i<OB.length;i++){const v=OB[i](x,z);if(v>h)h=v;}return h;}
 function grad(x,z){const e=0.04,h0=heightAt(x,z);
   const ax=(f,b)=>Math.abs(f-b)>1.5?(Math.abs(f)<Math.abs(b)?f:b):(f+b)/2;
@@ -12,7 +12,7 @@ function addRamp(sx,sz,a,L,Wd,h0,h1,pw){
   const g=new THREE.Group();g.position.set(sx,0,sz);g.rotation.y=a;
   const top=new GB(),side=new GB(),n=10,w=Wd/2,hs=[];for(let i=0;i<=n;i++)hs.push(h0+(h1-h0)*Math.pow(i/n,pw));
   for(let i=0;i<n;i++){const z0=L*i/n,z1=L*(i+1)/n,a0=hs[i],a1=hs[i+1];
-    top.quad([-w,a0,z0],[w,a0,z0],[w,a1,z1],[-w,a1,z1],[0,z0/4],[1,z0/4],[1,z1/4],[0,z1/4]);
+    if(RAMP_UP)top.quad([-w,a1,z1],[w,a1,z1],[w,a0,z0],[-w,a0,z0],[0,z1/4],[1,z1/4],[1,z0/4],[0,z0/4]);else top.quad([-w,a0,z0],[w,a0,z0],[w,a1,z1],[-w,a1,z1],[0,z0/4],[1,z0/4],[1,z1/4],[0,z1/4]);
     side.quad([w,0,z0],[w,0,z1],[w,a1,z1],[w,a0,z0],[z0/2,0],[z1/2,0],[z1/2,a1/2],[z0/2,a0/2]);
     side.quad([-w,0,z1],[-w,0,z0],[-w,a0,z0],[-w,a1,z1],[z1/2,0],[z0/2,0],[z0/2,a0/2],[z1/2,a1/2]);}
   if(h0>.01)side.quad([-w,0,0],[w,0,0],[w,h0,0],[-w,h0,0],[0,0],[Wd/2,0],[Wd/2,h0/2],[0,h0/2]);
@@ -37,6 +37,7 @@ for(const k of jumpZones){const es=.2,n=Math.round(18/es)+1,x0=TX[k]-9,z1=TZ[k]+
 // ================= track meshes (shared layout, dressed by the map theme)
 { const ground=new THREE.PlaneGeometry(700,700);ground.rotateX(-Math.PI/2);const uv=ground.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*175,uv.getY(i)*175);
   scene.add(new THREE.Mesh(ground,TH.ground));
+  if(!ARENA){
   const half=Math.floor(Ns/2);scene.add(new THREE.Mesh(bandGeo(0,half,-TW/2,TW/2,.03,4),TH.track),new THREE.Mesh(bandGeo(half,Ns,-TW/2,TW/2,.05,4),TH.track));
   scene.add(new THREE.Mesh(bandGeo(0,Ns,-(TW/2+.5),-(TW/2+3.4),.012,3),TH.verge),new THREE.Mesh(bandGeo(0,Ns,TW/2+.5,TW/2+3.4,.012,3),TH.verge));
   // curbs (not where the track crosses itself, at jumps, or at a level crossing)
@@ -95,7 +96,7 @@ for(const k of jumpZones){const es=.2,n=Math.round(18/es)+1,x0=TX[k]-9,z1=TZ[k]+
      wb.position.set((ax+bx)/2,.55,(az+bz)/2);wb.quaternion.setFromEuler(0,Math.atan2(-(bz-az),bx-ax),0);world.addBody(wb);
      posts.push(mx4(ax,.6,az));if(TH.wallExtra)TH.wallExtra(ax,az,bx,bz);}
    mats.forEach((m,i)=>{if(wgb[i].p.length)scene.add(new THREE.Mesh(wgb[i].geo(),m));});instanced(postG,TH.post,posts);if(TH.wallsDone)TH.wallsDone();}
-}
+}}
 // ---------------------------------------------------------------- moving hazards
 function buildHazard(){if(!MD.hz)return;const k=HZK,rx=RX[k],rz=RZ[k],c=new V3(TX[k],0,TZ[k]),ax=new V3(rx,0,rz);
   if(MD.hz.type==='boulder'){

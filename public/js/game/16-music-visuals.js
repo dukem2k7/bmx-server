@@ -6,7 +6,7 @@ const PROG0=[[48,60,64,67],[45,57,60,64],[41,57,60,65],[43,55,59,62]];
 const LEAD0=[72,0,74,76,0,76,74,72, 69,0,72,0,74,0,76,0, 77,0,76,74,72,0,74,0, 71,0,72,74,0,71,67,0];
 const MZ={meadow:{bpm:138,prog:PROG0,lead:LEAD0,lt:'square'},
   aztec:{bpm:124,prog:[[45,57,60,64],[43,55,59,62],[41,53,57,60],[43,55,59,62]],lead:[69,0,72,74,0,76,0,74, 72,0,69,0,67,0,69,0, 72,0,74,76,0,79,76,0, 74,0,72,0,69,0,0,0],lt:'triangle',tom:true},
-  christmas:{bpm:132,prog:[[53,65,69,72],[50,62,65,69],[46,58,62,65],[48,60,64,67]],lead:[77,0,76,74,72,0,74,0, 76,0,77,79,0,77,0,0, 81,0,79,77,76,0,74,0, 72,0,74,76,0,77,0,0],lt:'sine',bell:true}}[MAPKEY];
+  christmas:{bpm:132,prog:[[53,65,69,72],[50,62,65,69],[46,58,62,65],[48,60,64,67]],lead:[77,0,76,74,72,0,74,0, 76,0,77,79,0,77,0,0, 81,0,79,77,76,0,74,0, 72,0,74,76,0,77,0,0],lt:'sine',bell:true}}[THEMEKEY];
 function mnote(f,t,d,type,vol){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(MUS.gain);o.start(t);o.stop(t+d+.02);}
 function mnoise(t,d,vol,type,f){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(fl).connect(g).connect(MUS.gain);s.start(t,Math.random());s.stop(t+d+.02);}
 function musicTick(){const c=AU.ctx;if(!c)return;if(!MUS.gain){MUS.gain=c.createGain();MUS.gain.gain.value=.55;MUS.gain.connect(AU.master);MUS.next=c.currentTime+.1;}

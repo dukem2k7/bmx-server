@@ -1,6 +1,6 @@
 'use strict';
 // ---------------------------------------------------------------- screens
-const MAIN_TILES=[['start','START RACE',()=>{UI.sub='tracks';UI.menu=MAP_KEYS.indexOf(MAPKEY);}],['online','ONLINE RACE',()=>{UI.sub='online';UI.menu=0;NET.err='';}],['shop','BMX BRIEFCASE',()=>{UI.sub='shop';UI.shopTab=0;UI.menu=0;UI.open=null;}],['acct','PROFILES',()=>{UI.sub='profiles';UI.menu=Math.max(0,PROFILES.list.indexOf(PROFILE()));UI.pAct=0;}],['howtoplay','HOW TO PLAY',()=>{UI.sub='help';UI.menu=0;}],
+const MAIN_TILES=[['start','START RACE',()=>{UI.sub='tracks';UI.trackTab=ARENA?1:0;UI.menu=Math.max(0,(ARENA?FY_KEYS:MAP_KEYS).indexOf(MAPKEY));}],['online','ONLINE RACE',()=>{UI.sub='online';UI.menu=0;NET.err='';}],['shop','BMX BRIEFCASE',()=>{UI.sub='shop';UI.shopTab=0;UI.menu=0;UI.open=null;}],['acct','PROFILES',()=>{UI.sub='profiles';UI.menu=Math.max(0,PROFILES.list.indexOf(PROFILE()));UI.pAct=0;}],['howtoplay','HOW TO PLAY',()=>{UI.sub='help';UI.menu=0;}],
   ['certificates','CERTIFICATES',()=>{UI.sub='certs';UI.menu=0;UI.certTab=0;}],['settings','SETTINGS',()=>{UI.sub='settings';UI.menu=0;}],['changelog','CHANGELOG',()=>{UI.sub='changelog';UI.menu=0;UI.scroll=0;}]];
 const SET_TILES=[['sound','SOUND','sound'],['video','VIDEO','video'],['controls','CONTROLS','controls'],['language','LANGUAGE','language'],['server','SERVER','server'],['savefile','SAVE FILE','save']];
 const slider=(k,label,desc)=>({label,type:'slider',val:()=>SET[k],adj:d=>{SET[k]=clamp(SET[k]+d,0,10);},desc});
@@ -14,6 +14,11 @@ function pageDef(id){switch(id){
       choice('skill','CPU SKILL',['EASY','NORMAL','HARD'],'EASY: RELAXED, NEVER TAKES SHORTCUTS.  HARD: FAST, SHARP AND LOVES A RISK.'),
       choice('laps','LAPS',['1','3','5'],'HOW MANY LAPS EACH RACE LASTS.'),toggle('items','POWER-UPS','TURN THE ? BOXES AND GOLD BUFF CRATES ON OR OFF.'),
       action('START RACE',()=>pickMap(UI.setupMap||MAPKEY),'LET\'S GO!',()=>MAPINFO[UI.setupMap||MAPKEY].name)]};}
+  case 'fysetup':{const opts=['OFF',...RIVAL_KEYS],cpu=(k,l)=>({...choice(k,l,opts),desc:()=>(SET[k]|0)?RIVALS[RIVAL_KEYS[(SET[k]|0)-1]].desc:'NOBODY IN THIS SLOT.',swatch:()=>(SET[k]|0)?RIVALS[RIVAL_KEYS[(SET[k]|0)-1]].col:null});
+    return{title:'FIGHTYARD SETUP',icon:'start',rows:[{...choice('fymode','GAME MODE',FY_MODES.map(m=>FY_MODE_NAME[m])),desc:()=>FY_MODE_DESC[FY_MODES[SET.fymode|0]]},
+      cpu('cpu1','CPU RIDER 1'),cpu('cpu2','CPU RIDER 2'),cpu('cpu3','CPU RIDER 3'),
+      choice('skill','CPU SKILL',['EASY','NORMAL','HARD'],'HOW HARD THE CPU RIDERS FIGHT.'),choice('fytime','MATCH TIME',['2 MIN','3 MIN','5 MIN'],'THE MATCH ENDS WHEN THE CLOCK RUNS OUT (OR SOMEONE HITS THE LIMIT).'),
+      action('START MATCH',()=>pickMap(UI.setupMap||MAPKEY),'LET\'S FIGHT!',()=>MAPINFO[UI.setupMap||MAPKEY].name)]};}
   case 'sound':return{title:'SOUND SETTINGS',icon:'sound',rows:[slider('master','MASTER VOLUME','HOW LOUD THE WHOLE GAME IS.'),slider('music','MUSIC VOLUME','THE CHEESY RACING TUNES.'),slider('sfx','EFFECTS VOLUME','BIKES, CRASHES, ITEMS AND MENU SOUNDS.'),
     toggle('mute','MUTE ALL','SILENCE EVERYTHING.'),action('TEST SOUND',()=>{audioInit();applySound();sfx.win();},'PLAYS A SHORT JINGLE AT THE CURRENT VOLUME.')]};
   case 'video':return{title:'VIDEO SETTINGS',icon:'video',rows:[choice('res','RESOLUTION',['100%','75%','50%'],'LOWER RUNS FASTER ON SLOW COMPUTERS, WITH CHUNKIER PIXELS.'),toggle('dither','16-BIT COLOUR','THE AUTHENTIC 2005 DITHERED LOOK. TURN OFF FOR SMOOTH COLOURS.'),
@@ -42,7 +47,7 @@ function pageDef(id){switch(id){
     action('ERASE RECORDS + CERTIFICATES',()=>confirmBox('ERASE RECORDS','ERASE ALL RECORDS, STATS AND CERTIFICATES? A BACKUP IS KEPT.',()=>{backupNow();try{for(const k of Object.keys(snapshot()))if(new RegExp('^'+PK('')+'(besttime|bestlap|stats|certs)').test(k))localStorage.removeItem(k);}catch(e){}reloadSoon('ERASED! RESTARTING...');}),'ONLY THIS PROFILE. KEEPS YOUR SETTINGS, NAME AND BRIEFCASE.'),
     action('ERASE EVERYTHING',()=>confirmBox('ERASE EVERYTHING','ERASE ALL SAVE DATA, INCLUDING SETTINGS? A BACKUP IS KEPT.',()=>{backupNow();restoreData({});reloadSoon('ERASED! RESTARTING...');}),'LIKE A BRAND NEW MEMORY CARD. RECOVERY CAN STILL BRING IT BACK.'),
     action('CANCEL',()=>{UI.sub='page:save';UI.menu=0;},'KEEP EVERYTHING.')]};}}
-const PARENT=s=>s==='page:setup'?'tracks':s==='bind'?'page:controls':s==='page:recovery'||s==='page:erase'?'page:save':s&&s.startsWith('page:')?'settings':null;
+const PARENT=s=>s==='page:setup'||s==='page:fysetup'?'tracks':s==='bind'?'page:controls':s==='page:recovery'||s==='page:erase'?'page:save':s&&s.startsWith('page:')?'settings':null;
 function serverTest(){const u=netURL();if(!u){UI.testRes='NO ADDRESS';return;}UI.testRes='TESTING...';const t0=performance.now();let ws;
   try{ws=new WebSocket(u);}catch(e){UI.testRes=e&&e.name==='SecurityError'?'BLOCKED BY THIS SITE':'FAILED';return;}
   const to=setTimeout(()=>{UI.testRes='NO ANSWER (ASLEEP?)';try{ws.close();}catch(e){}},12000);
@@ -73,7 +78,7 @@ function frontKey(e){const s=UI.sub;if(RACE.state!=='title')return undefined;
   const items=frontItems(),n=items.length,L=c==='ArrowLeft'||c==='KeyA',Rt=c==='ArrowRight'||c==='KeyD',U=c==='ArrowUp'||c==='KeyW',D=c==='ArrowDown'||c==='KeyS';
   const ok=c==='KeyK'||c==='Enter'||c==='Space',back=c==='KeyL'||c==='Escape'||c==='Backspace'||c==='KeyP';
   const mv=i=>{if(i!==UI.menu){UI.menu=i;sfx.tick2();}};
-  if(back){if(s==null)return true;const p=PARENT(s);const from=s;UI.sub=p;UI.menu=p==='tracks'?Math.max(0,MAP_KEYS.indexOf(UI.setupMap||MAPKEY)):p==='settings'?Math.max(0,SET_TILES.findIndex(t=>'page:'+t[2]===from)):p==null?Math.max(0,MAIN_TILES.findIndex(t=>t[0]===({settings:'settings',certs:'certificates',changelog:'changelog'}[from]))):0;sfx.tick2();return true;}
+  if(back){if(s==null)return true;const p=PARENT(s);const from=s;UI.sub=p;UI.menu=p==='tracks'?Math.max(0,(UI.trackTab?FY_KEYS:MAP_KEYS).indexOf(UI.setupMap||MAPKEY)):p==='settings'?Math.max(0,SET_TILES.findIndex(t=>'page:'+t[2]===from)):p==null?Math.max(0,MAIN_TILES.findIndex(t=>t[0]===({settings:'settings',certs:'certificates',changelog:'changelog'}[from]))):0;sfx.tick2();return true;}
   if(grid&&s==null){const P=MAIN_TILES.map((t,i)=>mainPos(i)),cur=P[UI.menu];
     if(L)mv((UI.menu+n-1)%n);else if(Rt)mv((UI.menu+1)%n);
     else if(U||D){const row=cur.y===P[0].y?1:0;let bi=UI.menu,bd=1e9;P.forEach((p,i)=>{if((p.y===P[0].y?0:1)!==row)return;const d=Math.abs(p.x-cur.x);if(d<bd){bd=d;bi=i;}});mv(bi);}
@@ -153,10 +158,10 @@ function drawPage(id){const P=pageDef(id),rows=P.rows;frontBG();header(P.icon,P.
 function drawCerts(){const tab=UI.certTab||0;frontBG();header(tab?'records':'certificates','CERTIFICATES');
   ['AWARDS','RECORDS'].forEach((t,i)=>{const x=250+i*160;rr(x,90,150,30,15);hx.fillStyle=i===tab?'#ffb52e':'rgba(255,255,255,.18)';hx.fill();hx.lineWidth=2;hx.strokeStyle='#fff';hx.stroke();icon(i?'records':'certificates',x+20,105,26,i===tab?1:.6);T(t,x+82,95,15,...(i===tab?GR.w:GR.k),'c');UI.rects.push({x,y:90,w:150,h:30,act:()=>{UI.certTab=i;}});});
   const got=CERT_LIST.filter(c=>CERTS[c[0]]).length;T(got+' / '+CERT_LIST.length,700,96,15,...GR.y,'r');
-  if(!tab){CERT_LIST.forEach((c,i)=>{const col=i%4,row=Math.floor(i/4),x=46+col*180,y=132+row*88,sel=i===UI.menu,has=!!CERTS[c[0]];
-      bevel(x,y,170,80,has?.75:.5,sel?'40,90,200':has?'60,50,10':'20,20,40');if(sel){rr(x-1,y-1,172,82,14);hx.lineWidth=3;hx.strokeStyle='#ffe14a';hx.stroke();}
-      if(has)icon('certificates',x+34,y+38,58);else{icon('certificates',x+34,y+38,58,.22,true);icon('lock',x+34,y+40,44);}T(c[1],x+66,y+16,c[1].length>13?11:13,...(has?GR.y:GR.k));T(has?new Date(CERTS[c[0]]).toLocaleDateString():'LOCKED',x+66,y+44,11,...(has?GR.w:GR.k));
-      UI.rects.push({x,y,w:170,h:80,i});});
+  if(!tab){CERT_LIST.forEach((c,i)=>{const col=i%4,row=Math.floor(i/4),x=46+col*180,y=130+row*71,sel=i===UI.menu,has=!!CERTS[c[0]];
+      bevel(x,y,170,65,has?.75:.5,sel?'40,90,200':has?'60,50,10':'20,20,40');if(sel){rr(x-1,y-1,172,67,14);hx.lineWidth=3;hx.strokeStyle='#ffe14a';hx.stroke();}
+      if(has)icon('certificates',x+32,y+32,48);else{icon('certificates',x+32,y+32,48,.22,true);icon('lock',x+32,y+34,36);}T(c[1],x+62,y+10,c[1].length>13?11:13,...(has?GR.y:GR.k));T(has?new Date(CERTS[c[0]]).toLocaleDateString():'LOCKED',x+62,y+36,11,...(has?GR.w:GR.k));
+      UI.rects.push({x,y,w:170,h:65,i});});
     const c=CERT_LIST[UI.menu]||CERT_LIST[0];bevel(80,490,640,46,.75,'40,30,10');icon('tip',96,513,46);T(c[1]+':  '+c[2],410,503,15,...GR.w,'c');
     legend('{LS} SELECT   {L1}{R1} SWITCH PAGE   {o} BACK');}
   else{bevel(46,132,708,170,.7,'14,30,90');T('BEST TIME',430,140,12,...GR.k,'c');T('BEST LAP',560,140,12,...GR.k,'c');T('WINS',680,140,12,...GR.k,'c');

@@ -108,9 +108,9 @@ function drawProfiles(){frontBG();header('acct','PROFILES');T(PROFILES.list.leng
     const rows=[['RACES',S0.races],['WINS',S0.wins],['CASH',money(D.bc.cash)],['WRAPS',D.bc.wraps.filter(w=>w!=='stock').length+'/'+DROPS.length],['TRICKS',S0.tricks],['PERFECTS',S0.perfects||0]];
     rows.forEach(([a,b],i)=>{const x=530+(i%2)*124,y=186+Math.floor(i/2)*22;T(a,x,y,11,...GR.k);T(String(b),x+116,y,13,...GR.w,'r');});
     const got=CERT_LIST.filter(c=>D.certs[c[0]]).length;T('CERTIFICATES  '+got+' / '+CERT_LIST.length,360,286,15,...GR.y);
-    CERT_LIST.forEach((c,i)=>{const x=380+(i%8)*50,y=326+Math.floor(i/8)*48,has=!!D.certs[c[0]];
-      rr(x-22,y-22,44,44,10);hx.fillStyle=has?'rgba(255,225,74,.22)':'rgba(0,0,0,.3)';hx.fill();
-      if(has)icon('certificates',x,y,36);else{icon('certificates',x,y,36,.18,true);icon('lock',x,y+2,20,.8);}});
+    CERT_LIST.forEach((c,i)=>{const x=378+(i%10)*40,y=326+Math.floor(i/10)*44,has=!!D.certs[c[0]];
+      rr(x-18,y-18,36,36,9);hx.fillStyle=has?'rgba(255,225,74,.22)':'rgba(0,0,0,.3)';hx.fill();
+      if(has)icon('certificates',x,y,30);else{icon('certificates',x,y,30,.18,true);icon('lock',x,y+2,17,.8);}});
     T('BEST TIMES',360,418,12,...GR.k);MAP_KEYS.forEach((k,i)=>{const t=D.best[k];T(MAPINFO[k].id.replace('br_','').toUpperCase(),360+i*140,436,11,...GR.w);T(isFinite(t)?fmt(t):'--:--',360+i*140,452,15,...(isFinite(t)?GR.y:GR.k));});}
   // action buttons
   if(p){const w=180,x0=400-(4*w+30)/2;PACTS.forEach((a,i)=>{const x=x0+i*(w+10),y=500,s=i===(UI.pAct|0);rr(x,y,w,36,18);const g=hx.createLinearGradient(0,y,0,y+36);

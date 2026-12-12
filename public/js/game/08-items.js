@@ -105,7 +105,8 @@ const ICONS={};for(const id of[...ITEM_IDS,...BUFF_IDS]){const c=document.create
 const tQ=tex(64,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,64,64);gr.addColorStop(0,'#ff8a1a');gr.addColorStop(.5,'#ff3d3d');gr.addColorStop(1,'#c0186a');g.fillStyle=gr;g.fillRect(0,0,64,64);
   g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(3,3,58,58);g.font='bold 46px "Trebuchet MS",Tahoma,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle='#5a0000';g.strokeText('?',32,35);g.fillStyle='#fff';g.fillText('?',32,35);},true);
 const BOXES=[],boxGeo=new THREE.BoxGeometry(.85,.85,.85),boxMat=phm({map:tQ,shininess:110,specular:'#ffffff',transparent:true,opacity:.9});
-{const used=[];for(const f of[.1,.34,.6,.85]){let k=Math.round(f*Ns);for(let g=0;g<60&&(nearJump(k)||Math.hypot(TX[k],TZ[k])<16||Math.abs(k)<14||Math.abs(k-Ns)<14);g++)k=(k+3)%Ns;
+if(ARENA){for(const [x,z] of FY.boxes){const y=heightAt(x,z)+1.05,m=new THREE.Mesh(boxGeo,boxMat);m.position.set(x,y,z);scene.add(m);BOXES.push({m,x,y,z,t:0,ph:R()*6,k:0});}}
+else{const used=[];for(const f of[.1,.34,.6,.85]){let k=Math.round(f*Ns);for(let g=0;g<60&&(nearJump(k)||Math.hypot(TX[k],TZ[k])<16||Math.abs(k)<14||Math.abs(k-Ns)<14);g++)k=(k+3)%Ns;
   for(const l of[-2.7,-.9,.9,2.7]){const x=TX[k]+RX[k]*l,z=TZ[k]+RZ[k]*l,y=heightAt(x,z)+1.05;const m=new THREE.Mesh(boxGeo,boxMat);m.position.set(x,y,z);scene.add(m);BOXES.push({m,x,y,z,t:0,ph:R()*6,k});}}}
 const SHARDS=[];{const sg=new THREE.BoxGeometry(.18,.18,.18);for(let i=0;i<32;i++){const m=new THREE.Mesh(sg,boxMat);m.visible=false;scene.add(m);SHARDS.push({m,v:new V3(),l:0});}}
 let shI=0;
@@ -145,7 +146,9 @@ const tStar=tex(64,64,(g)=>{const gr=g.createLinearGradient(0,0,64,64);gr.addCol
 const crateMat=phm({map:tStar,shininess:150,specular:'#ffffff'}),crateGeo=new THREE.BoxGeometry(1.45,1.45,1.45);
 const tCrateGlow=tex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,240,140,.9)');gr.addColorStop(.5,'rgba(255,190,40,.35)');gr.addColorStop(1,'rgba(255,160,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);},true);
 const BSPOTS=[];
-{const far=k=>BOXES.every(b=>Math.abs(((b.k-k)%Ns+Ns+Ns/2)%Ns-Ns/2)>9);
+if(ARENA)for(const [x,z] of FY.crates){const y=heightAt(x,z)+1.45,m=new THREE.Mesh(crateGeo,crateMat);m.position.set(x,y,z);m.visible=false;scene.add(m);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:tCrateGlow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(4.6);glow.position.set(x,y,z);glow.visible=false;scene.add(glow);BSPOTS.push({k:0,x,y,z,m,glow,show:false});}
+else{const far=k=>BOXES.every(b=>Math.abs(((b.k-k)%Ns+Ns+Ns/2)%Ns-Ns/2)>9);
  for(const [f,l] of[[.22,-1.3],[.48,1.3],[.73,0]]){let k=Math.round(f*Ns);for(let g=0;g<60&&(nearJump(k)||!far(k)||Math.hypot(TX[k],TZ[k])<16);g++)k=(k+3)%Ns;
   const x=TX[k]+RX[k]*l,z=TZ[k]+RZ[k]*l,y=heightAt(x,z)+1.45,m=new THREE.Mesh(crateGeo,crateMat);m.position.set(x,y,z);m.visible=false;scene.add(m);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:tCrateGlow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(4.6);glow.position.set(x,y,z);glow.visible=false;scene.add(glow);
@@ -154,7 +157,8 @@ const slotP=s=>Math.floor(s/BSPOTS.length)*Ns+BSPOTS[s%BSPOTS.length].k;
 function planBuffs(r){const tot=LAPS*BSPOTS.length,first=tot>3?1:0,u=R(),K=Math.min(tot-first,u<.3?1:u<.75?2:3),span=(tot-first)/K,s=new Set();
   for(let i=0;i<K;i++)s.add(first+Math.min(tot-1-first,Math.floor(span*i+R()*span)));r.bslots=[...s];}
 function updateBuffs(dt){const on=NET.inRace||SET.items;for(const s of BSPOTS)s.show=false;
-  if(on&&(RACE.state==='race'||RACE.state==='done'))for(const r of racers){if(r.remote||r.finished||!r.bslots)continue;
+  if(ARENA)fyCrates(dt);
+  else if(on&&(RACE.state==='race'||RACE.state==='done'))for(const r of racers){if(r.remote||r.finished||!r.bslots)continue;
     for(let i=r.bslots.length-1;i>=0;i--){const sl=r.bslots[i],sp=BSPOTS[sl%BSPOTS.length],d=r.prog-slotP(sl);
       if(d>4){r.bslots.splice(i,1);   // rode past it (or your hands were full): it moves to a later crate
         const tot=LAPS*BSPOTS.length;let n=sl+1;while(n<tot&&(r.bslots.includes(n)||slotP(n)<r.prog+8))n++;if(n<tot)r.bslots.push(n);continue;}
@@ -166,7 +170,7 @@ function updateBuffs(dt){const on=NET.inRace||SET.items;for(const s of BSPOTS)s.
     s.glow.position.copy(s.m.position);s.glow.material.opacity=.65+Math.sin(clock*5)*.25;}}
 // ---- hits
 // jetpacks and hamster balls shrug everything off; a bubble shield pops instead of you going down
-function hitBlock(r){if(r.jetT>0||r.hamT>0)return true;if(r.shieldT>0){r.shieldT=0;r.shieldPop=true;return true;}return false;}
+function hitBlock(r){if(r.jetT>0||r.hamT>0||r.spawnT>0)return true;if(r.shieldT>0){r.shieldT=0;r.shieldPop=true;return true;}return false;}
 // cartoon words that pop up over whoever got hit
 const COMICS=[],comicTex={};for(let i=0;i<5;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,depthTest:false}));s.visible=false;s.renderOrder=5;scene.add(s);COMICS.push({s,l:0});}
 let cmI=0;
@@ -220,8 +224,8 @@ const BOLTS=[];for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.BoxGeometry
 let boltL=0;
 function bolt(a,b){let p=a.clone();for(let i=0;i<BOLTS.length;i++){const q=i===BOLTS.length-1?b.clone():a.clone().lerp(b,(i+1)/BOLTS.length).add(_v1.set((R()-.5)*.8,0,(R()-.5)*.8));
   const m=BOLTS[i];m.visible=true;m.position.copy(p);m.lookAt(q);m.scale.set(1,1,p.distanceTo(q));p=q;}boltL=.16;}
-function targetBehind(r){let best=null,bd=1e9;for(const o of racers){if(o===r||o.S.bailing)continue;const d=r.prog-o.prog;if(d>1&&d<60&&d<bd){bd=d;best=o;}}return best;}
-function targetAhead(r){let best=null,bd=1e9;for(const o of racers){if(o===r||o.S.bailing)continue;const d=o.prog-r.prog;if(d>-2&&d<100&&d<bd){bd=d;best=o;}}return best;}
+function targetBehind(r){if(ARENA)return fyTarget(r,-1);let best=null,bd=1e9;for(const o of racers){if(o===r||o.S.bailing)continue;const d=r.prog-o.prog;if(d>1&&d<60&&d<bd){bd=d;best=o;}}return best;}
+function targetAhead(r){if(ARENA)return fyTarget(r,1);let best=null,bd=1e9;for(const o of racers){if(o===r||o.S.bailing)continue;const d=o.prog-r.prog;if(d>-2&&d<100&&d<bd){bd=d;best=o;}}return best;}
 const PROJ={rocket:{sp:28,home:3.2,life:5,geo:rocketGeo},bazooka:{sp:40,home:.9,life:3.5,geo:bazGeo},plunger:{sp:34,home:2.6,life:3,geo:plungGeo}};
 function fireRocket(r,aim,kind='rocket'){bodyAxes(r);const K=PROJ[kind],back=aim<0,dir=back?-1:1,m=K.geo.clone();const p=new V3(r.cb.position.x+tF.x*1.3*dir,r.cb.position.y+.35,r.cb.position.z+tF.z*1.3*dir);m.position.copy(p);scene.add(m);
   const v=new V3(tF.x*dir,0,tF.z*dir).normalize().multiplyScalar(back?K.sp*.85:Math.max(K.sp,tV.length()+14));
@@ -238,10 +242,10 @@ function throwBall(r,aim){bodyAxes(r);const dir=aim<0?-1:1;const bd=new CANNON.B
       if(dot<0){v.x-=2*dot*nx;v.z-=2*dot*nz;const h=Math.hypot(v.x,v.z)||1,k=Math.max(h,ball.sp*.85)/h;v.x*=k;v.z*=k;ball.bounces++;if(near(ball.owner)>-1)tone(180,120,.12,'square',.06*clamp(1-bd.position.distanceTo(player.cb.position)/30,0,1));}return;}
     const v=racers.find(x=>x.cb===e.body);if(!v||v.remote||v.S.bailing||(v===ball.owner&&ball.age<.6))return;
     if(Math.hypot(bd.velocity.x-e.body.velocity.x,bd.velocity.z-e.body.velocity.z)<4)return;
-    if(!hitBlock(v)){v.pendingBail=true;v.hitBy='STRIKE!';comic('STRIKE!',v.root.position);}});
+    if(ARENA&&sameTeam(v,ball.owner)&&v!==ball.owner)return;if(!hitBlock(v)){if(ARENA)strikeLater(v,ball.owner,35,'STRIKE!',{x:bd.velocity.x*.4,y:4,z:bd.velocity.z*.4});else{v.pendingBail=true;v.hitBy='STRIKE!';}comic('STRIKE!',v.root.position);}});
   sfx.ball(near(r));}
 // BOXING GLOVE: a spring-loaded punch at whoever is in front of you or beside you
-function gloveTarget(r){bodyAxes(r);let best=null,bd=1e9;for(const o of racers){if(o===r||o.S.bailing)continue;const dx=o.cb.position.x-r.cb.position.x,dz=o.cb.position.z-r.cb.position.z,f=dx*tF.x+dz*tF.z,l=dx*tL.x+dz*tL.z,d=Math.hypot(dx,dz);
+function gloveTarget(r){bodyAxes(r);let best=null,bd=1e9;for(const o of racers){if(o===r||o.S.bailing||(ARENA&&sameTeam(o,r)))continue;const dx=o.cb.position.x-r.cb.position.x,dz=o.cb.position.z-r.cb.position.z,f=dx*tF.x+dz*tF.z,l=dx*tL.x+dz*tL.z,d=Math.hypot(dx,dz);
   if(f>-1.5&&f<8.5&&Math.abs(l)<3.4&&d<bd){bd=d;best=o;}}return best;}
 function punch(r){const tgt=gloveTarget(r),g=new THREE.Group(),gl=gloveGeo.clone(),sp=new THREE.Mesh(springGeo,MT.steel);g.add(gl,sp);scene.add(g);GLOVES.push({owner:r,tgt,t:0,hit:false,g,gl,sp});sfx.boing(near(r));}
 // WATER BALLOONS: lobbed in an arc. a splash makes everyone near it soggy and slippery
@@ -249,30 +253,31 @@ function lobBalloon(r,aim){bodyAxes(r);const back=aim<0,dir=back?-1:1,m=new THRE
   const p=new V3(r.cb.position.x+tF.x*1.1*dir,r.cb.position.y+1,r.cb.position.z+tF.z*1.1*dir);m.position.copy(p);scene.add(m);
   const sp=back?9:Math.max(15,Math.hypot(tV.x,tV.z)+8);BALLOONS.push({m,p,v:new V3(tF.x*sp*dir,back?5:6.5,tF.z*sp*dir),owner:r,age:0});sfx.thwop(near(r)*.6);}
 function splash(p,owner){ring(p,2.6,'#6fd0ff');dust(p,12,1.8,1.4,'#7fd8ff');sfx.splat(clamp(1-p.distanceTo(player.root.position)/30,.05,1));
-  for(const o of racers){if(o.S.bailing||o===owner||o.root.position.distanceTo(p)>2.6)continue;comic('SPLASH!',o.root.position,'#6fd0ff');if(o.remote||hitBlock(o))continue;
+  for(const o of racers){if(o.S.bailing||o===owner||o.root.position.distanceTo(p)>2.6||(ARENA&&sameTeam(o,owner)))continue;comic('SPLASH!',o.root.position,'#6fd0ff');if(o.remote||hitBlock(o))continue;if(ARENA)strike(o,owner,8,'SPLASH!',null,true);
     o.soakT=2.4;o.spinV=(o.spinV||0)+(R()<.5?-1:1)*3;if(o.isPlayer)pop('SOAKED!','#6fd0ff');}}
 // TACKS + WHOOPEE CUSHION: dropped behind you
 function dropTrap(r,kind){bodyAxes(r);const x=r.cb.position.x-tF.x*1.9,z=r.cb.position.z-tF.z*1.9,m=kind==='tacks'?tackModel():cushionModel();
   m.position.set(x,heightAt(x,z)+(kind==='tacks'?.02:.12),z);m.rotation.y=Math.atan2(tF.x,tF.z);scene.add(m);
   TRAPS.push({kind,x,z,m,owner:r,ot:1.5,life:30});if(TRAPS.length>10){const t=TRAPS.shift();scene.remove(t.m);}tone(300,200,.08,'triangle',.08*near(r));}
 function springTrap(t,o){const p=o.root.position;
-  if(t.kind==='tacks'){comic('FLAT!',p,'#d9dee5');if(o.remote||o.hamT>0)return;if(hitBlock(o))return;o.flatT=3.6;o.spinV=(o.spinV||0)+(R()<.5?-1:1)*1.5;if(o.isPlayer)pop('FLAT TIRE!','#d9dee5');sfx.hiss(near(o)+.1);}
-  else{comic('PFFFT!',p,'#ff6fb5');sfx.pfft(clamp(near(o)+.2,0,1));if(o.remote||hitBlock(o))return;bail(o);o.cb.velocity.y+=8;if(o.rag)for(const bd of o.rag.bodies){bd.velocity.y+=9+R()*3;}if(o.isPlayer)pop('WHOOPEE!','#ff6fb5');}}
+  if(ARENA&&sameTeam(o,t.owner)&&o!==t.owner)return;
+  if(t.kind==='tacks'){comic('FLAT!',p,'#d9dee5');if(o.remote||o.hamT>0)return;if(hitBlock(o))return;if(ARENA)strike(o,t.owner,10,'FLAT!',null,true);o.flatT=3.6;o.spinV=(o.spinV||0)+(R()<.5?-1:1)*1.5;if(o.isPlayer)pop('FLAT TIRE!','#d9dee5');sfx.hiss(near(o)+.1);}
+  else{comic('PFFFT!',p,'#ff6fb5');sfx.pfft(clamp(near(o)+.2,0,1));if(o.remote||hitBlock(o))return;strike(o,t.owner,22,'WHOOPEE!',{x:0,y:9,z:0});if(o.isPlayer)pop('WHOOPEE!','#ff6fb5');}}
 // THUNDERCLOUD: floats to the leader (or 2nd, if you're leading), zaps twice, then a big one. bump into someone to pass it on
-function summonCloud(r){const rk=raceRank(),t=rk[0]===r?rk[1]:rk[0];if(!t)return;const g=cloudModel();g.position.copy(r.root.position);g.position.y+=3;scene.add(g);
+function summonCloud(r){const rk=ARENA?fyRank().filter(o=>!sameTeam(o,r)):raceRank(),t=ARENA?rk[0]:rk[0]===r?rk[1]:rk[0];if(!t)return;const g=cloudModel();g.position.copy(r.root.position);g.position.y+=3;scene.add(g);
   CLOUDS.push({g,tgt:t,owner:r,t:0,z:0,cd:0});sfx.zap(near(r)*.4);if(t===player)pop('A THUNDERCLOUD IS COMING!','#c9c9ff',true);}
 function zap(c,big){const T=c.tgt;bolt(c.g.position.clone().add(_v2.set(0,-.6,0)),T.root.position.clone());sfx.zap(clamp(1-T.root.position.distanceTo(player.root.position)/40,.1,1));
   if(T.isPlayer)VIEW.flash=Math.max(VIEW.flash||0,.35);comic(big?'KA-ZAP!':'ZAP!',T.root.position,'#fff36a');
   if(T.remote||T.S.bailing||hitBlock(T))return;
-  if(big){bail(T);T.charT=3.5;if(T.isPlayer)pop('FRIED!','#fff36a');}
-  else{T.cb.velocity.x*=.35;T.cb.velocity.z*=.35;T.spinV=(T.spinV||0)+(R()<.5?-1:1)*2.5;T.stallT=.5;if(T.isPlayer)pop('ZAPPED!','#fff36a',true);}}
+  if(big){if(strike(T,c.owner,35,'FRIED!')==='down'){T.charT=3.5;if(T.isPlayer)pop('FRIED!','#fff36a');}else T.charT=2;}
+  else{if(ARENA)strike(T,c.owner,12,'ZAPPED!',null,true);T.cb.velocity.x*=.35;T.cb.velocity.z*=.35;T.spinV=(T.spinV||0)+(R()<.5?-1:1)*2.5;T.stallT=.5;if(T.isPlayer)pop('ZAPPED!','#fff36a',true);}}
 // GIANT MAGNET: everyone ahead of you gets dragged back for a few seconds
 function megaMagnet(r){r.magShow=1.8;sfx.magnet(near(r));
-  for(const o of racers){if(o===r||o.S.bailing||o.prog<=r.prog+.5)continue;if(o.remote){o.magT=2.6;continue;}if(hitBlock(o))continue;
-    o.magT=2.6;o.cb.velocity.x*=.55;o.cb.velocity.z*=.55;comic('CLANK!',o.root.position,'#ff5a3d');if(o.isPlayer)pop('MAGNETIZED!','#ff5a3d');}}
+  for(const o of racers){if(o===r||o.S.bailing||(ARENA?(sameTeam(o,r)||o.root.position.distanceTo(r.root.position)>30):o.prog<=r.prog+.5))continue;if(o.remote){o.magT=2.6;continue;}if(hitBlock(o))continue;
+    if(ARENA)strike(o,r,10,'CLANK!',null,true);o.magT=2.6;o.cb.velocity.x*=.55;o.cb.velocity.z*=.55;comic('CLANK!',o.root.position,'#ff5a3d');if(o.isPlayer)pop('MAGNETIZED!','#ff5a3d');}}
 // SHRINK RAY: everyone ahead goes tiny and slow. ride into a tiny rider to squash them
 function shrinkRay(r){ring(r.root.position,3,'#c07aff');sfx.shrink(near(r)+.2);
-  for(const o of racers){if(o===r||o.S.bailing||o.prog<=r.prog+.5)continue;if(!o.remote&&hitBlock(o))continue;o.shrinkT=5.5;ring(o.root.position,1.6,'#c07aff');comic('SHRINK!',o.root.position,'#c07aff');if(o.isPlayer)pop('SHRUNK!','#c07aff');}}
+  for(const o of racers){if(o===r||o.S.bailing||(ARENA?(sameTeam(o,r)||o.root.position.distanceTo(r.root.position)>30):o.prog<=r.prog+.5))continue;if(!o.remote&&hitBlock(o))continue;o.shrinkT=5.5;ring(o.root.position,1.6,'#c07aff');comic('SHRINK!',o.root.position,'#c07aff');if(o.isPlayer)pop('SHRUNK!','#c07aff');}}
 // aim with the stick as you fire: push forward / pull back
 function aimOf(r){if(r.remote)return r.aim|0;if(r.auto)return r.aimWant|0;const i=r.input;return i.leanB||(i.leanAx||0)>.5?-1:i.leanF||(i.leanAx||0)<-.5?1:0;}
 const AIMABLE={rocket:1,bazooka:1,plunger:1,balloon:1,ball:1,oil:1};
@@ -333,20 +338,20 @@ function ring(p,R0,col){const g=RINGS[rgI++%RINGS.length];g.m.visible=true;g.m.p
 function shockwave(src,R0,word){const p=src.root.position;ring(p,R0,src.shieldT>0||word==='BURST!'?'#9ff3ff':'#ffe14a');dust(_v4.copy(p).setY(p.y-COMY),10,1.6,.6);
   sfx.boom(clamp(1-p.distanceTo(player.root.position)/40,.1,.7)*.6);if(p.distanceTo(player.root.position)<14)VIEW.shake=Math.max(VIEW.shake,.35);
   let n=0;for(const o of racers){if(o===src||o.S.bailing||o.remote)continue;const d=o.root.position.distanceTo(p);if(d>R0)continue;
-    if(hitBlock(o))continue;n++;
-    if(d<R0*.45){o.pendingBail=true;o.hitBy=word;}else{o.spinV=(o.spinV||0)+(R()<.5?-1:1)*4;const b=o.cb,dx=b.position.x-p.x,dz=b.position.z-p.z,l=Math.hypot(dx,dz)||1;b.velocity.x+=dx/l*5;b.velocity.z+=dz/l*5;if(o.isPlayer)pop('WHOA!','#ffe14a');}}
+    if(ARENA&&sameTeam(o,src))continue;if(hitBlock(o))continue;n++;
+    if(d<R0*.45){if(ARENA)strike(o,src,25,word,{x:(o.cb.position.x-p.x)*2,y:5,z:(o.cb.position.z-p.z)*2});else{o.pendingBail=true;o.hitBy=word;}}else{if(ARENA)strike(o,src,10,word,null,true);o.spinV=(o.spinV||0)+(R()<.5?-1:1)*4;const b=o.cb,dx=b.position.x-p.x,dz=b.position.z-p.z,l=Math.hypot(dx,dz)||1;b.velocity.x+=dx/l*5;b.velocity.z+=dz/l*5;if(o.isPlayer)pop('WHOA!','#ffe14a');}}
   if(src.isPlayer&&(n||word==='BURST!'))pop(word,'#ffe14a');}
 function shieldBurst(r){r.shieldT=0;r.canBurst=false;giveBoost(r,.5,900);shockwave(r,6,'BURST!');sfx.shield(near(r));}
 // explosions
 const tBoom=tex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,220,1)');gr.addColorStop(.3,'rgba(255,200,60,.95)');gr.addColorStop(.7,'rgba(255,80,20,.6)');gr.addColorStop(1,'rgba(120,20,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);},true);
 const BOOMS=[];for(let i=0;i<4;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tBoom,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.visible=false;scene.add(s);BOOMS.push({s,l:0});}
 let bI=0;
-function explode(p,rad=2.4,big){const B=BOOMS[bI++%BOOMS.length];B.s.visible=true;B.s.position.copy(p);B.l=.5;B.big=big?1.6:1;dust(p,big?18:10,big?2.4:1.6,1.2,'#555555');sfx.boom(clamp(1-p.distanceTo(player.root.position)/50,.15,1));
+function explode(p,rad=2.4,big,owner){const B=BOOMS[bI++%BOOMS.length];B.s.visible=true;B.s.position.copy(p);B.l=.5;B.big=big?1.6:1;dust(p,big?18:10,big?2.4:1.6,1.2,'#555555');sfx.boom(clamp(1-p.distanceTo(player.root.position)/50,.15,1));
   if(p.distanceTo(player.root.position)<14)VIEW.shake=Math.max(VIEW.shake,big?.8:.5);let any=false;
   for(const r of racers){if(r.S.bailing||r.remote)continue;const d=r.root.position.distanceTo(p);if(d>rad)continue;
-    if(hitBlock(r))continue;any=true;
-    bail(r);r.charT=3.5;r.cb.velocity.y+=6;if(r.rag)for(const bd of r.rag.bodies){bd.velocity.y+=(big?9:6)+R()*3;bd.velocity.x+=(bd.position.x-p.x)*3;bd.velocity.z+=(bd.position.z-p.z)*3;}
-    if(r.isPlayer)pop('KABOOM!','#ff5a3d');else pop('DIRECT HIT!','#ffe14a');}
+    if(ARENA&&owner&&r!==owner&&sameTeam(r,owner))continue;if(hitBlock(r))continue;any=true;
+    const kx=(r.cb.position.x-p.x)*3,kz=(r.cb.position.z-p.z)*3,res=strike(r,owner,big?55:d<1.3?45:30,'KABOOM!',{x:kx,y:big?9:6,z:kz});
+    if(res==='down'){r.charT=3.5;if(r.isPlayer)pop('KABOOM!','#ff5a3d');else pop('DIRECT HIT!','#ffe14a');}else if(res==='hurt')r.charT=1.5;}
   comic(any?'KABOOM!':'BOOM!',p,'#ff7a1a');
   for(const bd of[...BALES,...CONES.map(c=>c.body)]){const dx=bd.position.x-p.x,dz=bd.position.z-p.z,d2=dx*dx+dz*dz;if(d2>16)continue;bd.wakeUp();const k=(1-Math.sqrt(d2)/4)*bd.mass;cF.set(dx*2*k,6*k,dz*2*k);cA.set(0,0,0);bd.applyImpulse(cF,cA);}}
 function updateItems(dt){
@@ -361,8 +366,8 @@ function updateItems(dt){
       if(r.shieldT>0&&!r.remote&&k.owner!==r){r.shieldT=0;r.shieldPop=true;k.v.negate();k.tgt=k.owner;k.owner=r;k.life=Math.min(k.life+1.5,4);k.arm=.25;if(r.isPlayer||k.tgt===player)pop('REFLECTED!','#6fe7ff');sfx.shield(near(r));break;}
       hit=true;who=r;break;}}
     if(hit){if(k.kind==='plunger'){if(who){comic('THWOP!',who.root.position,'#ff5a3d');sfx.thwop(clamp(near(who)+.2,0,1));
-          if(who.remote)who.plungT=4.5;else if(!hitBlock(who)){who.plungT=4.5;who.plungHops=0;if(who.isPlayer)pop('PLUNGED! HOP TO SHAKE IT OFF','#ff5a3d',true);}}}
-      else explode(k.p.clone(),k.kind==='bazooka'?3.4:2.4,k.kind==='bazooka');scene.remove(k.m);ROCKETS.splice(i,1);}}
+          if(who.remote)who.plungT=4.5;else if(!(ARENA&&sameTeam(who,k.owner))&&!hitBlock(who)){if(ARENA)strike(who,k.owner,10,'THWOP!',null,true);who.plungT=4.5;who.plungHops=0;if(who.isPlayer)pop('PLUNGED! HOP TO SHAKE IT OFF','#ff5a3d',true);}}}
+      else explode(k.p.clone(),k.kind==='bazooka'?3.4:2.4,k.kind==='bazooka',k.owner);scene.remove(k.m);ROCKETS.splice(i,1);}}
   for(let i=BALLS.length-1;i>=0;i--){const b=BALLS[i];b.life-=dt;b.age+=dt;
     // curve gently toward the nearest rider in front of the ball
     {const v=b.bd.velocity,sp=Math.hypot(v.x,v.z);if(sp>3&&b.age>.25){let best=null,bd2=144;for(const o of racers){if(o.S.bailing||(o===b.owner&&b.age<1.5))continue;const dx=o.cb.position.x-b.bd.position.x,dz=o.cb.position.z-b.bd.position.z,d2=dx*dx+dz*dz;if(d2<bd2&&(dx*v.x+dz*v.z)>.5*Math.sqrt(d2)*sp){bd2=d2;best=[dx,dz];}}
@@ -377,7 +382,7 @@ function updateItems(dt){
     G0.sp.position.copy(st);G0.sp.lookAt(tip);G0.sp.scale.set(1,1,Math.max(.01,st.distanceTo(tip)));G0.gl.position.copy(tip);G0.gl.lookAt(end.x+tF.x,end.y,end.z+tF.z);
     if(G0.t>=.14&&!G0.hit){G0.hit=true;const T=G0.tgt;
       if(T&&!T.S.bailing&&tip.distanceTo(T.root.position)<2.6){comic('BONK!',T.root.position,'#ff5a3d');sfx.bonk(clamp(near(T)+.3,0,1));
-        if(!T.remote&&!hitBlock(T)){T.pendingBail=true;T.hitBy='KNOCKOUT!';const b=T.cb;b.velocity.x+=tF.x*7+tL.x*(R()<.5?-3:3);b.velocity.z+=tF.z*7+tL.z*(R()<.5?-3:3);b.velocity.y+=4;}}}
+        if(!T.remote&&!hitBlock(T)){const sd=R()<.5?-3:3;strike(T,o,25,'KNOCKOUT!',{x:tF.x*7+tL.x*sd,y:4,z:tF.z*7+tL.z*sd});}}}
     if(G0.t>.4){scene.remove(G0.g);GLOVES.splice(i,1);}}
   // water balloons
   for(let i=BALLOONS.length-1;i>=0;i--){const o=BALLOONS[i];o.age+=dt;o.v.y-=G*dt;o.p.addScaledVector(o.v,dt);o.m.position.copy(o.p);o.m.rotation.x+=dt*4;
@@ -407,9 +412,9 @@ function updateItems(dt){
     if(r.S.bailing){r.flatT=r.plungT=r.magT=r.soakT=0;}
     updateRoulette(r,dt);
     // tiny riders get squashed by anyone full-size who rides into them
-    if(r.shrinkT>0&&!r.remote&&!r.S.bailing)for(const o of racers){if(o===r||o.S.bailing||o.shrinkT>0||Math.abs(o.S.speed||0)<4)continue;if(o.root.position.distanceTo(r.root.position)<1.3){r.shrinkT=0;comic('SQUASH!',r.root.position,'#c07aff');if(!hitBlock(r)){r.pendingBail=true;r.hitBy='SQUASHED!';}break;}}
+    if(r.shrinkT>0&&!r.remote&&!r.S.bailing)for(const o of racers){if(o===r||o.S.bailing||o.shrinkT>0||Math.abs(o.S.speed||0)<4)continue;if(o.root.position.distanceTo(r.root.position)<1.3){if(ARENA&&sameTeam(o,r))continue;r.shrinkT=0;comic('SQUASH!',r.root.position,'#c07aff');if(!hitBlock(r))strike(r,o,40,'SQUASHED!',{x:0,y:3,z:0});break;}}
     if(r.ramT>0){r.ramT-=dt;const ham=r.hamT>0,rad=ham?1.95:1.45;if(!r.S.bailing&&!r.remote&&Math.abs(r.S.speed)>(ham?4:7))for(const o of racers){if(o===r||o.S.bailing||o.remote)continue;if(o.root.position.distanceTo(r.root.position)<rad){
-      if(!hitBlock(o)){o.pendingBail=true;o.hitBy=ham?'BOWLED OVER!':'RAMMED!';comic(ham?'BOING!':'WHAM!',o.root.position);}if(r.isPlayer)pop(ham?'BOWLED OVER!':'RAMMED!','#ff7a1a');}}}}}
+      if(ARENA&&sameTeam(o,r))continue;if(!hitBlock(o)){bodyAxes(r);strike(o,r,30,ham?'BOWLED OVER!':'RAMMED!',{x:tF.x*6,y:4,z:tF.z*6});comic(ham?'BOING!':'WHAM!',o.root.position);if(ARENA)r.ramT=Math.min(r.ramT,.25);}if(r.isPlayer)pop(ham?'BOWLED OVER!':'RAMMED!','#ff7a1a');}}}}}
 function clearItems(){for(const s of SLICKS)scene.remove(s.m);SLICKS.length=0;for(const o of BLOBS)scene.remove(o.m);BLOBS.length=0;for(const g of RINGS){g.l=0;g.m.visible=false;}for(const k of ROCKETS)scene.remove(k.m);ROCKETS.length=0;
   for(const b of BALLS){world.removeBody(b.bd);scene.remove(b.m);}BALLS.length=0;for(const b of BOXES)b.t=0;
   for(const L of[GLOVES,BALLOONS,TRAPS,CLOUDS]){for(const o of L)scene.remove(o.g||o.m);L.length=0;}for(const m of BOLTS)m.visible=false;for(const c of COMICS){c.l=0;c.s.visible=false;}}
@@ -482,7 +487,7 @@ function aiBuffs(r,dt){if(!r.buff||r.broll>0)return;r.buffT=(r.buffT||0)+dt;let 
 function aiItems(r,dt){aiBuffs(r,dt);
   if(!r.item&&r.shieldT>0&&r.canBurst){if(racers.some(o=>o!==r&&!o.S.bailing&&o.root.position.distanceTo(r.root.position)<4.5)&&R()<dt*2.5)useItem(r);return;}
   if(!r.item||r.roll>0)return;r.itemT=(r.itemT||0)+dt;
-  const ag=r.rival?r.rival.aggro:.6,wait=(1.5-ag)*[1.6,1,.8][SKILL()],ah=targetAhead(r),bh=targetBehind(r),da=ah?ah.prog-r.prog:999,db=bh?r.prog-bh.prog:999;
+  const ag=r.rival?r.rival.aggro:.6,wait=(1.5-ag)*[1.6,1,.8][SKILL()]*(ARENA?.55:1),ah=targetAhead(r),bh=targetBehind(r),da=ah?(ARENA?ah.root.position.distanceTo(r.root.position):ah.prog-r.prog):999,db=bh?(ARENA?bh.root.position.distanceTo(r.root.position):r.prog-bh.prog):999;
   let use=false;r.aimWant=0;
   switch(r.item){
     case 'rocket':if(da>3&&da<70&&r.itemT>.8*wait)use=true;else if(db>2&&db<25&&r.itemT>1.4*wait){use=true;r.aimWant=-1;}break;
@@ -493,5 +498,6 @@ function aiItems(r,dt){aiBuffs(r,dt);
     case 'ball':if(da>2&&da<28&&r.itemT>.6*wait)use=true;else if(db>2&&db<14&&r.itemT>1.2*wait){use=true;r.aimWant=-1;}break;
     case 'tacks':case 'cushion':use=db>3&&db<30&&r.itemT>.6*wait;break;
     case 'oil':if(db>3&&db<30&&r.itemT>.6*wait)use=true;else if(da>9&&da<18&&r.itemT>wait&&SKILL()>0){use=true;r.aimWant=1;}break;
-    case 'cloud':case 'magnet':case 'shrink':use=r.itemT>.8*wait&&raceRank()[0]!==r;break;}
+    case 'cloud':use=r.itemT>.8*wait&&(ARENA?enemiesOf(r).length>0:raceRank()[0]!==r);break;
+    case 'magnet':case 'shrink':use=r.itemT>.8*wait&&(ARENA?enemiesOf(r).some(o=>o.root.position.distanceTo(r.root.position)<25):raceRank()[0]!==r);break;}
   if(r.itemT>10)use=true;if(use)useItem(r);}

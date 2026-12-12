@@ -13,7 +13,8 @@ const PORT = process.env.PORT || 8080;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const GAME_FILE = path.join(PUBLIC_DIR, 'index.html');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
-const MAPS = ['meadow', 'aztec', 'christmas'];
+const MAPS = ['meadow', 'aztec', 'christmas', 'fy_skatepark', 'fy_christmas'];
+const MODES = ['ffa', 'tdm', 'cash', 'ctf'];   // fightyard game modes
 const MAX_PLAYERS = 4, MAX_ROOMS = 500, RECONNECT_MS = 25000, MAX_MSG = 2048, MAX_RATE = 60; // msgs per second
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // testing only: add fake network delay to relayed race traffic (milliseconds)
@@ -66,7 +67,7 @@ const now = () => Date.now();
 const clean = (s, n) => String(s || '').toUpperCase().replace(/[^A-Z0-9 _-]/g, '').trim().slice(0, n);
 function newCode() { for (let i = 0; i < 50; i++) { let c = ''; for (let j = 0; j < 4; j++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]; if (!rooms.has(c)) return c; } return null; }
 function roomView(r) {
-  return { code: r.code, map: r.map, host: r.host, state: r.state,
+  return { code: r.code, map: r.map, mode: r.mode || 'ffa', host: r.host, state: r.state,
     players: [...r.players.values()].map(p => ({ id: p.id, name: p.name, slot: p.slot, map: p.map, where: p.where, on: !!p.ws })) };
 }
 function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); }
@@ -114,7 +115,7 @@ wss.on('connection', ws => {
       if (me) return;
       if (rooms.size >= MAX_ROOMS) return fail('SERVER FULL');
       const code = newCode(); if (!code) return fail('SERVER FULL');
-      room = { code, map: MAPS.includes(m.map) ? m.map : 'meadow', host: 0, state: 'lobby', players: new Map(), nextId: 0 };
+      room = { code, map: MAPS.includes(m.map) ? m.map : 'meadow', mode: 'ffa', host: 0, state: 'lobby', players: new Map(), nextId: 0 };
       rooms.set(code, room);
       me = addPlayer(room, ws, clean(m.name, 12), MAPS.includes(m.map) ? m.map : 'meadow');
       room.host = me.id;
@@ -147,6 +148,9 @@ wss.on('connection', ws => {
       case 'map':   // host picks the track
         if (room.host !== me.id || room.state !== 'lobby' || !MAPS.includes(m.map)) return;
         room.map = m.map; pushRoom(room); break;
+      case 'mode':  // host picks the fightyard mode
+        if (room.host !== me.id || room.state !== 'lobby' || !MODES.includes(m.mode)) return;
+        room.mode = m.mode; pushRoom(room); break;
       case 'where': // what this rider currently has loaded and which screen they're on
         if (MAPS.includes(m.map)) me.map = m.map;
         if (m.where === 'lobby' || m.where === 'race') me.where = m.where;
@@ -158,7 +162,7 @@ wss.on('connection', ws => {
         room.state = 'race';
         const at = now() + 4500;
         for (const p of live) p.where = 'race';
-        broadcast(room, { t: 'go', at, map: room.map, riders: live.map(p => ({ id: p.id, slot: p.slot, name: p.name })) });
+        broadcast(room, { t: 'go', at, map: room.map, mode: room.mode || 'ffa', riders: live.map(p => ({ id: p.id, slot: p.slot, name: p.name })) });
         pushRoom(room); break;
       }
       case 's':     // rider state, ~30 per second: relay to everyone else
