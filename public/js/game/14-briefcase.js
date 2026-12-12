@@ -159,18 +159,6 @@ function wallet(x,y){rr(x,y,200,44,18);hx.fillStyle='rgba(0,10,40,.55)';hx.fill(
   icon('money',x+26,y+22,40);T(money(BC.cash),x+188,y+9,24,...GR.y,'r');}
 // a wrap swatch: rounded rect filled with the wrap pattern
 function swatch(x,y,w,h,id,rad=10){wrapTick(id);const pat=hx.createPattern(wrapCanvas(id).cv,'repeat');rr(x,y,w,h,rad);hx.save();hx.clip();hx.translate(x,y);hx.scale(1.2,1.2);hx.fillStyle=pat;hx.fillRect(-4,-4,w/1.2+8,h/1.2+8);hx.restore();}
-// side-on bike, painted with a wrap (used in the shop + the envelope reveal)
-function bike2D(cx,cy,s,id){const W=WRAP[id]||WRAP.stock;wrapTick(W.id);const pat=hx.createPattern(wrapCanvas(W.id).cv,'repeat');
-  const P=(x,y)=>[cx+x*s,cy+y*s],wheel=(x)=>{const[ox,oy]=P(x,.28);hx.beginPath();hx.arc(ox,oy,.27*s,0,7);hx.lineWidth=.07*s;hx.strokeStyle='#232327';hx.stroke();
-    hx.beginPath();hx.arc(ox,oy,.215*s,0,7);hx.lineWidth=.02*s;hx.strokeStyle=W.rim;hx.stroke();hx.lineWidth=.008*s;hx.strokeStyle='#b8bcc2';
-    for(let i=0;i<12;i++){const a=i/12*Math.PI*2+clock*.0;hx.beginPath();hx.moveTo(ox,oy);hx.lineTo(ox+Math.cos(a)*.21*s,oy+Math.sin(a)*.21*s);hx.stroke();}
-    hx.beginPath();hx.arc(ox,oy,.035*s,0,7);hx.fillStyle=W.hub;hx.fill();};
-  wheel(-.5);wheel(.5);
-  const line=(a,b,w,st)=>{hx.beginPath();hx.moveTo(...P(...a));hx.lineTo(...P(...b));hx.lineWidth=w*s;hx.strokeStyle=st;hx.lineCap='round';hx.stroke();};
-  const chrome=W.chrome||'#d9dee5',BB=[-.02,.3],ST=[-.14,-.08],HT=[.3,-.12],HB=[.34,.0],RA=[-.5,.28];
-  line([.5,.28],[.31,-.1],.035,chrome);line(HT,[.33,-.3],.03,chrome);line([.26,-.3],[.42,-.3],.035,chrome);line([.42,-.3],[.47,-.3],.05,W.grip);
-  hx.save();const fr=(a,b,w)=>line(a,b,w,pat);hx.translate(0,0);fr(BB,ST,.06);fr(BB,HB,.065);fr(ST,HT,.055);fr(BB,RA,.04);fr(ST,RA,.035);fr(HT,HB,.07);hx.restore();
-  line(ST,[-.2,-.24],.03,chrome);line([-.32,-.26],[-.08,-.24],.06,'#26262c');hx.beginPath();hx.arc(...P(...BB),.06*s,0,7);hx.fillStyle='#3a3a42';hx.fill();}
 // little pictograms for the parts list
 function partGlyph(id,cx,cy,s){hx.save();hx.translate(cx,cy);hx.lineCap='round';hx.lineJoin='round';hx.strokeStyle='#fff';hx.fillStyle='#fff';hx.lineWidth=s*.09;
   const L=(a,b,c,d)=>{hx.beginPath();hx.moveTo(a*s,b*s);hx.lineTo(c*s,d*s);hx.stroke();},C=(x,y,r,f)=>{hx.beginPath();hx.arc(x*s,y*s,r*s,0,7);f?hx.fill():hx.stroke();};
@@ -203,7 +191,7 @@ function drawParts(){const sel=UI.menu;
     T('LV '+l,262,y+8,13,...GR.w);
     const afford=max||BC.cash>=cost;T(max?'MAX':money(cost),464,y+15,18,...(max?GR.y:afford?GR.w:GR.r),'r');UI.rects.push({x:24,y,w:452,h:54,i});});
   // the bike + its stats
-  bevel(490,132,286,354,.7,'16,30,84');T('YOUR BIKE',633,140,15,...GR.y,'c');bike2D(633,218,120,BC.wrap);
+  bevel(490,132,286,354,.7,'16,30,84');T('YOUR BIKE',633,140,15,...GR.y,'c');pvTurntable(496,152,274,140,myChar().pal,BC.wrap);
   const P=PARTS[sel],nx=P&&plv(P.id)<PART_MAX;
   STAT_ROWS.forEach(([lab,part],i)=>{const v=Math.round(statVal(part)),add=nx&&part===P.id?Math.round(statVal(part)+1.6)-v:0;statBar(504,296+i*23,258,lab,v,add);});
   if(P){bevel(24,500,752,40,.7,'40,30,10');icon('tip',40,520,46);rich(P.desc,410,512,13,...GR.w,'c');}}
@@ -226,7 +214,7 @@ function drawWraps(){const sel=clamp(UI.menu,0,WRAPS.length-1),W=WRAPS[sel],own=
     rr(x+.5,y+.5,81,61,10);hx.lineWidth=s?4:2;hx.strokeStyle=s?'#ffe14a':W0.id===BC.wrap?'#7cff4a':'rgba(255,255,255,.5)';hx.stroke();
     if(W0.id===BC.wrap)icon('success',x+72,y+10,22);UI.rects.push({x,y,w:82,h:62,i});});
   bevel(488,132,288,354,.7,'16,30,84');const R0=RARITY[W.rar];
-  if(own)bike2D(632,230,150,W.id);else{hx.save();hx.globalAlpha=.25;bike2D(632,230,150,'primer');hx.restore();T('?',632,190,50,...GR.k,'c');}
+  pvTurntable(492,136,280,186,myChar().pal,W.id,!own);if(!own)T('?',632,196,50,...GR.k,'c');
   T(own?W.name:'???',632,330,20,...GR.y,'c');T(R0.name,632,358,14,R0.col,R0.col,'c');
   T(W.id===BC.wrap?'EQUIPPED':own?'PRESS {x} TO EQUIP':'FIND IT IN AN ENVELOPE',632,390,13,...GR.w,'c');
   if(W.id!==BC.wrap&&own)rich('{x} EQUIP',632,420,15,...GR.y,'c');
@@ -247,7 +235,7 @@ function drawOpening(){const O=UI.open,E=ENVS[O.env],CW=128;O.t=Math.min(O.dur,O
   if(O.t>=O.dur&&!O.done){O.done=true;UI.menu=0;const r=O.win.rar;if(r>=3){sfx.win();VIEW.flash=.3;}else sfx.got();}
   if(O.done){const W=O.win,R0=RARITY[W.rar];
     const g=hx.createRadialGradient(400,470,10,400,470,260);g.addColorStop(0,R0.col+'66');g.addColorStop(1,'rgba(0,0,0,0)');hx.fillStyle=g;hx.fillRect(100,380,600,180);
-    bike2D(250,468,110,W.id);T(W.name,560,394,30,...GR.y,'c');T(R0.name,560,432,16,R0.col,R0.col,'c');
+    pvTurntable(140,382,220,172,myChar().pal,W.id);T(W.name,560,394,30,...GR.y,'c');T(R0.name,560,432,16,R0.col,R0.col,'c');
     T(O.dupe?'DUPLICATE  +'+money(O.back):'NEW WRAP!',560,456,16,...(O.dupe?GR.k:GR.y),'c');
     drawMenuRow(openChoices(),560,498);legend('{LSlr} CHOOSE   {x} OK   {o} DONE');}
   else legend('{x} SKIP');}

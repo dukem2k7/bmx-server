@@ -45,52 +45,51 @@ function profileKey(e){const c=e.code,items=profileItems(),n=items.length;
   else if(ok){audioInit();sfx.got();items[UI.menu][1]();}
   return true;}
 
-// ---------------------------------------------------------------- drawing
-// head + shoulders, for the profile list and the main menu
-// big cartoon head, front-on, with the rider's hair / headgear (Trike Racers style)
-function head2D(cx,cy,R,pal){const H=pal.head||{style:'helmet'},c1=H.c1||'#3a2414',c2=H.c2||'#ffffff',st=H.style;hx.save();hx.lineJoin='round';
-  const C=(x,y,r,f,a0=0,a1=Math.PI*2)=>{hx.beginPath();hx.arc(cx+x*R,cy+y*R,r*R,a0,a1);hx.fillStyle=f;hx.fill();},
-    E=(x,y,rx,ry,f,rot=0)=>{hx.beginPath();hx.ellipse(cx+x*R,cy+y*R,rx*R,ry*R,rot,0,7);hx.fillStyle=f;hx.fill();},
-    Pg=(pts,f)=>{hx.beginPath();pts.forEach(([x,y],i)=>i?hx.lineTo(cx+x*R,cy+y*R):hx.moveTo(cx+x*R,cy+y*R));hx.closePath();hx.fillStyle=f;hx.fill();},
-    O=()=>{hx.lineWidth=Math.max(1.5,R*.06);hx.strokeStyle='rgba(20,10,10,.85)';hx.stroke();};
-  // behind the head
-  if(st==='afro'){C(0,-.18,1.22,c1);hx.beginPath();hx.arc(cx,cy-.18*R,1.22*R,0,7);O();}
-  if(st==='pigtails')for(const s of[-1,1]){C(s*1.08,.05,.42,c1);hx.beginPath();hx.arc(cx+s*1.08*R,cy+.05*R,.42*R,0,7);O();}
-  if(st==='ponytail')E(.75,.35,.28,.55,c1,-.5);
-  // ears + face
-  for(const s of[-1,1]){C(s*.93,.08,.2,pal.skin);}
-  hx.beginPath();hx.arc(cx,cy,R,0,7);hx.fillStyle=pal.skin;hx.fill();O();
-  hx.beginPath();hx.arc(cx-.3*R,cy+.3*R,.16*R,0,7);hx.arc(cx+.3*R,cy+.3*R,.16*R,0,7);hx.fillStyle='rgba(255,90,90,.18)';hx.fill();
-  for(const s of[-1,1]){E(s*.33,.02,.22,.27,'#ffffff');hx.beginPath();hx.ellipse(cx+s*.33*R,cy+.02*R,.22*R,.27*R,0,0,7);hx.lineWidth=Math.max(1,R*.035);hx.strokeStyle='#1a1010';hx.stroke();
-    E(s*.33+.05,.06,.11,.14,'#1a1010');C(s*.33+.09,-.02,.04,'#ffffff');}
-  hx.beginPath();hx.arc(cx,cy+.38*R,.28*R,.15,Math.PI-.15);hx.lineWidth=Math.max(1.5,R*.07);hx.strokeStyle='#5a1a20';hx.lineCap='round';hx.stroke();
-  if(st==='mohawk'){for(const s of[-1,1]){hx.beginPath();hx.moveTo(cx+s*.12*R,cy-.62*R);hx.lineTo(cx+s*.5*R,cy-.48*R);hx.lineWidth=R*.12;hx.strokeStyle='#1a1010';hx.stroke();}}
-  // on top of the head
-  const dome=(f,cut=.15)=>{hx.beginPath();hx.arc(cx,cy,1.04*R,Math.PI+cut,-cut);hx.closePath();hx.fillStyle=f;hx.fill();O();};
-  switch(st){
-    case 'helmet':dome(pal.helmet,.05);hx.fillStyle='#ffffff';hx.fillRect(cx-.08*R,cy-1.04*R,.16*R,.95*R);hx.beginPath();hx.arc(cx,cy,1.04*R,Math.PI+.05,-.05);hx.closePath();O();
-      hx.fillStyle='#202028';hx.beginPath();hx.moveTo(cx-1.1*R,cy-.28*R);hx.lineTo(cx+1.1*R,cy-.28*R);hx.lineTo(cx+.95*R,cy-.12*R);hx.lineTo(cx-.95*R,cy-.12*R);hx.closePath();hx.fill();break;
-    case 'spiky':for(let i=-3;i<=3;i++){Pg([[i*.28-.18,-.6],[i*.33,-1.45+Math.abs(i)*.12],[i*.28+.18,-.6]],c1);}dome(c1,.35);hx.fillStyle=c2;hx.fillRect(cx-.98*R,cy-.42*R,1.96*R,.16*R);break;
-    case 'pigtails':dome(c1,.2);Pg([[-.9,-.4],[-.2,-.55],[.3,-.3],[.9,-.45],[.9,-.7],[-.9,-.7]],c1);for(const s of[-1,1])E(s*.78,-.38,.12,.2,c2,s*.6);break;
-    case 'cap':dome(c1,.1);hx.fillStyle=c2;hx.beginPath();hx.arc(cx,cy-1.04*R,.1*R,0,7);hx.fill();hx.fillStyle=c1;hx.fillRect(cx-.9*R,cy-.32*R,1.8*R,.12*R);break;
-    case 'afro':C(0,-.62,.72,c1);hx.beginPath();hx.arc(cx,cy-.1*R,1.12*R,Math.PI*1.05,Math.PI*1.95);hx.lineWidth=R*.13;hx.strokeStyle=c2;hx.stroke();for(const s of[-1,1]){E(s*1.08,.05,.2,.32,c2);hx.beginPath();hx.ellipse(cx+s*1.08*R,cy+.05*R,.2*R,.32*R,0,0,7);O();}break;
-    case 'beanie':dome(c1,.12);hx.fillStyle=c1;hx.fillRect(cx-1.04*R,cy-.42*R,2.08*R,.26*R);hx.strokeStyle='rgba(0,0,0,.25)';hx.lineWidth=R*.04;for(let i=-4;i<=4;i++){hx.beginPath();hx.moveTo(cx+i*.22*R,cy-.42*R);hx.lineTo(cx+i*.22*R,cy-.16*R);hx.stroke();}C(0,-1.15,.26,c2);break;
-    case 'mohawk':Pg([[-.18,-.62],[-.3,-1.3],[-.1,-1.1],[0,-1.55],[.1,-1.1],[.3,-1.3],[.18,-.62]],c1);hx.beginPath();hx.moveTo(cx-.18*R,cy-.62*R);hx.lineTo(cx,cy-1.55*R);hx.lineTo(cx+.18*R,cy-.62*R);O();break;
-    case 'earmuffs':dome(c1,.25);Pg([[-.95,-.4],[-.5,-.62],[0,-.45],[.5,-.62],[.95,-.4],[.95,-.7],[-.95,-.7]],c1);hx.beginPath();hx.arc(cx,cy-.05*R,1.1*R,Math.PI*1.08,Math.PI*1.92);hx.lineWidth=R*.12;hx.strokeStyle=c2;hx.stroke();
-      for(const s of[-1,1]){C(s*1.02,.02,.32,c2);hx.beginPath();hx.arc(cx+s*1.02*R,cy+.02*R,.32*R,0,7);O();}break;
-    case 'ponytail':dome(c1,.15);hx.fillStyle=c2;hx.fillRect(cx+.55*R,cy-.62*R,.2*R,.2*R);break;
-    case 'bandana':dome(c1,.12);hx.fillStyle='rgba(255,255,255,.55)';for(let i=-2;i<=2;i++){hx.beginPath();hx.arc(cx+i*.38*R,cy-.62*R,.07*R,0,7);hx.fill();}break;}
-  hx.restore();}
-function avatar(cx,cy,r,pal){hx.save();hx.beginPath();hx.ellipse(cx,cy+r*1.05,r*.95,r*.5,0,Math.PI,0);hx.fillStyle=pal.shirt;hx.fill();hx.restore();head2D(cx,cy-r*.02,r*.62,pal);}
-// a rider standing on the bike (side view)
-function riderBike2D(cx,cy,s,pal,wrapId){bike2D(cx,cy,s,wrapId);const P=(x,y)=>[cx+x*s,cy+y*s];
-  const ln=(pts,w,col)=>{hx.beginPath();hx.moveTo(...P(...pts[0]));for(const p of pts.slice(1))hx.lineTo(...P(...p));hx.lineWidth=w*s;hx.strokeStyle=col;hx.lineCap='round';hx.lineJoin='round';hx.stroke();};
-  const shoe=(x,y)=>{hx.beginPath();hx.ellipse(...P(x,y),.075*s,.035*s,0,0,7);hx.fillStyle='#f6f6f6';hx.fill();hx.fillRect(P(x,y)[0]-.075*s,P(x,y)[1]+.015*s,.15*s,.022*s);hx.fillStyle=pal.sole;hx.fillRect(P(x,y)[0]-.075*s,P(x,y)[1]+.02*s,.15*s,.018*s);};
-  ln([[-.1,-.44],[-.04,-.06],[-.1,.3]],.085,pal.pants);shoe(-.1,.3);
-  ln([[-.1,-.46],[.12,-.8]],.17,pal.shirt);
-  ln([[-.1,-.44],[.14,-.1],[.08,.26]],.09,pal.pants);shoe(.08,.26);
-  ln([[.12,-.78],[.3,-.58]],.07,pal.shirt);ln([[.3,-.58],[.44,-.32]],.055,pal.skin);hx.beginPath();hx.arc(...P(.44,-.31),.035*s,0,7);hx.fillStyle='#26262e';hx.fill();
-  const H=P(.2,-1.17);head2D(H[0],H[1],.31*s,pal);}
+// ---------------------------------------------------------------- 3D model previews
+// A separate copy of the bike + rider stands on a turntable in its own little scene. It's rendered with the
+// game's renderer into a small offscreen image, which the menus draw like any other picture.
+const PV={scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(26,1,.1,60),rt:null,size:0,cv:document.createElement('canvas'),img:null,buf:null,r:null,key:'',yaw:-.6,t:performance.now(),snaps:{}};
+function pvInit(){if(PV.r)return;
+  const r=PV.r=makeRacer({name:'PREVIEW',num:'7',frame:'#ff6a14',grip:'#19b7ff',skin:'#ffc996',shirt:'#25c76a',pants:'#2f3f7d',sole:'#e2302c',helmet:'#ff2f62'});
+  scene.remove(r.root,r.shadow,r.shadow2);world.removeBody(r.cb);PV.scene.add(r.root);
+  r.cb.position.set(0,COMY,0);r.S.grounded=true;
+  // showroom turntable
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.32,.14,40),vmat({color:'#24479e',spec:.9,shin:70}));disc.position.y=-.07;PV.scene.add(disc);
+  const top=new THREE.Mesh(new THREE.CircleGeometry(1.25,40).rotateX(-Math.PI/2),vmat({color:'#3a6ad8',spec:1.1,shin:90}));top.position.y=.001;PV.scene.add(top);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.27,.035,6,48).rotateX(Math.PI/2),vmat({color:'#ffe14a',unlit:true}));rim.position.y=.0;PV.scene.add(rim);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:tShadow,transparent:true,opacity:.55,depthWrite:false,color:'#000'}));sh.position.y=.006;PV.scene.add(sh);
+  PV.stand=[disc,top,rim,sh];}
+// put a rider + wrap on the preview model (only rebuilt when it changes)
+function pvDress(pal,wrapId){pvInit();const k=JSON.stringify(pal)+'|'+wrapId;if(PV.key===k)return;PV.key=k;dressRider(PV.r,pal);applyWrap(PV.r,WRAP[wrapId]?wrapId:'stock');}
+function pvPose(yaw,dt,n=1){const r=PV.r;r.cb.quaternion.setFromEuler(0,yaw,0);for(let i=0;i<n;i++)updateVisuals(r,dt);}
+// render the preview scene into a size x size picture (transparent background)
+function pvRender(size){
+  if(PV.size!==size){if(PV.rt)PV.rt.dispose();PV.rt=new THREE.WebGLRenderTarget(size,size);PV.size=size;PV.buf=new Uint8Array(size*size*4);PV.cv.width=PV.cv.height=size;PV.img=PV.cv.getContext('2d').createImageData(size,size);}
+  const oc=renderer.getClearColor(new THREE.Color()),oa=renderer.getClearAlpha(),fN=LIT.uFogN.value,fF=LIT.uFogF.value;
+  LIT.uFogN.value=1e4;LIT.uFogF.value=2e4;
+  renderer.setRenderTarget(PV.rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(PV.scene,PV.cam);
+  renderer.readRenderTargetPixels(PV.rt,0,0,size,size,PV.buf);renderer.setRenderTarget(null);renderer.setClearColor(oc,oa);LIT.uFogN.value=fN;LIT.uFogF.value=fF;
+  const d=PV.img.data,w=size*4;for(let y=0;y<size;y++)d.set(PV.buf.subarray((size-1-y)*w,(size-y)*w),y*w);
+  PV.cv.getContext('2d').putImageData(PV.img,0,0);return PV.cv;}
+// camera framings: whole bike on the stand, or a head-and-shoulders portrait
+function pvFrame(mode,aspect){const c=PV.cam;c.aspect=aspect;
+  if(mode==='head'){PV.r.root.updateMatrixWorld(true);const h=PV.r.P.head.getWorldPosition(new V3());const f=new V3(Math.sin(PV.r.S.yawV||0),0,Math.cos(PV.r.S.yawV||0));
+    c.fov=24;c.position.copy(h).addScaledVector(f,1.9).add(new V3(0,.12,0));c.lookAt(h.x,h.y-.08,h.z);for(const m of PV.stand)m.visible=false;}
+  else{c.fov=26;c.position.set(0,1.75,5.4);c.lookAt(0,.82,0);for(const m of PV.stand)m.visible=true;}
+  c.updateProjectionMatrix();}
+// live turntable, drawn into the HUD at x,y (w x h). dim: draw as a dark silhouette (locked wraps)
+function pvTurntable(x,y,w,h,pal,wrapId,dim){pvDress(pal,wrapId);const now=performance.now(),dt=Math.min(.1,(now-PV.t)/1000);PV.t=now;PV.yaw+=dt*.7;
+  wrapTick(WRAP[wrapId]?wrapId:'stock');pvPose(PV.yaw,dt);pvFrame('full',w/h);const k=Math.min(w,h)*1.12,s=Math.min(384,Math.round(k*1.4));
+  PV.cam.aspect=1;PV.cam.updateProjectionMatrix();const cv=pvRender(s);
+  hx.save();if(dim){hx.filter='brightness(0)';hx.globalAlpha=.55;}hx.drawImage(cv,x+(w-k)/2,y+(h-k)/2,k,k);hx.restore();}
+// still pictures, cached: rider thumbnails and head portraits
+function pvSnap(key,pal,wrapId,mode,size){let c=PV.snaps[key];if(c)return c;pvDress(pal,wrapId);
+  const yaw=mode==='head'?.42:-.55;PV.r.S.yawV=yaw;pvPose(yaw,.05,40);pvFrame(mode,1);const cv=pvRender(size);
+  c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(cv,0,0);PV.snaps[key]=c;PV.key='';return c;}
+// round portrait of a rider (profile list + "playing as" chip)
+function avatar(cx,cy,r,pal){const c=pvSnap('head|'+JSON.stringify(pal),pal,'stock','head',128);hx.save();hx.beginPath();hx.arc(cx,cy,r,0,7);
+  const g=hx.createLinearGradient(0,cy-r,0,cy+r);g.addColorStop(0,'#bfe0ff');g.addColorStop(1,'#3a6ad8');hx.fillStyle=g;hx.fill();hx.clip();hx.drawImage(c,cx-r*1.15,cy-r*1.1,r*2.3,r*2.3);hx.restore();
+  hx.beginPath();hx.arc(cx,cy,r,0,7);hx.lineWidth=2.5;hx.strokeStyle='#fff';hx.stroke();}
 function drawProfiles(){frontBG();header('acct','PROFILES');T(PROFILES.list.length+' / '+MAX_PROFILES,760,38,16,...GR.w,'r');
   const items=profileItems(),sel=clamp(UI.menu,0,items.length-1);
   items.forEach((it,i)=>{const y=96+i*62,s=i===sel,p=PROFILES.list[i];
@@ -104,7 +103,7 @@ function drawProfiles(){frontBG();header('acct','PROFILES');T(PROFILES.list.leng
   const p=PROFILES.list[sel];bevel(342,96,434,390,.7,'16,30,84');
   if(!p){icon('acct',560,220,140);T('CREATE A NEW PROFILE',560,320,22,...GR.y,'c');T('PICK A NAME AND A RIDER.',560,352,14,...GR.w,'c');T('EACH PROFILE HAS ITS OWN CASH, WRAPS,',560,380,12,...GR.k,'c');T('RECORDS AND CERTIFICATES.',560,398,12,...GR.k,'c');}
   else{const D=profData(p.id),C=CHARS[p.char|0]||CHARS[0],S0=D.stats;
-    riderBike2D(436,238,72,C.pal,D.bc.wrap||'stock');
+    pvTurntable(352,96,170,190,C.pal,D.bc.wrap||'stock');
     T(p.name,530,108,26,...GR.y);T('RIDER: '+C.name,530,142,13,...GR.w);T(C.desc,530,160,11,...GR.k);
     const rows=[['RACES',S0.races],['WINS',S0.wins],['CASH',money(D.bc.cash)],['WRAPS',D.bc.wraps.filter(w=>w!=='stock').length+'/'+DROPS.length],['TRICKS',S0.tricks],['PERFECTS',S0.perfects||0]];
     rows.forEach(([a,b],i)=>{const x=530+(i%2)*124,y=186+Math.floor(i/2)*22;T(a,x,y,11,...GR.k);T(String(b),x+116,y,13,...GR.w,'r');});
@@ -120,12 +119,15 @@ function drawProfiles(){frontBG();header('acct','PROFILES');T(PROFILES.list.leng
   else{rr(310,500,180,36,18);hx.fillStyle='#ff9a1a';hx.fill();hx.lineWidth=2;hx.strokeStyle='#fff';hx.stroke();T('CREATE PROFILE',400,509,15,...GR.w,'c');UI.rects.push({x:310,y:500,w:180,h:36,act:newProfile});}
   legend(p?'{LSud} PROFILE   {LSlr} ACTION   {x} OK   {o} BACK':'{LSud} PROFILE   {x} CREATE   {o} BACK');}
 function drawChars(){frontBG();const p=PROFILES.list.find(x=>x.id===UI.charFor);header('acct','CHOOSE YOUR RIDER');if(p)T(p.name,760,38,16,...GR.w,'r');
-  const sel=clamp(UI.menu,0,CHARS.length-1),wrap=p&&p.id===PROFILES.active?BC.wrap:p?profData(p.id).bc.wrap:'stock';
-  CHARS.forEach((C,i)=>{const col=i%4,row=Math.floor(i/4),x=30+col*188,y=96+row*196,s=i===sel;
-    bevel(x,y,176,186,s?.85:.6,s?'40,90,200':'16,30,84');if(s){rr(x-1,y-1,178,188,14);hx.lineWidth=3;hx.strokeStyle='#ffe14a';hx.stroke();}
-    riderBike2D(x+86,y+118+(s?Math.sin(clock*5)*2:0),60,C.pal,wrap||'stock');T(C.name,x+88,y+158,18,...(s?GR.y:GR.w),'c');
-    if(p&&(p.char|0)===i)icon('success',x+156,y+20,26);UI.rects.push({x,y,w:176,h:186,i});});
-  bevel(30,500,740,40,.7,'40,30,10');icon('tip',46,520,46);rich(CHARS[sel].name+': '+CHARS[sel].desc+'  (LOOKS ONLY, NO STAT CHANGES)',410,512,13,...GR.w,'c');
+  const sel=clamp(UI.menu,0,CHARS.length-1),wrap=(p&&p.id===PROFILES.active?BC.wrap:p?profData(p.id).bc.wrap:'stock')||'stock';
+  CHARS.forEach((C,i)=>{const col=i%4,row=Math.floor(i/4),x=24+col*122,y=96+row*194,s=i===sel;
+    bevel(x,y,114,184,s?.85:.6,s?'40,90,200':'16,30,84');if(s){rr(x-1,y-1,116,186,14);hx.lineWidth=3;hx.strokeStyle='#ffe14a';hx.stroke();}
+    hx.drawImage(pvSnap('full|'+i+'|'+wrap,C.pal,wrap,'full',192),x-12,y+2,138,138);
+    T(C.name,x+57,y+148,17,...(s?GR.y:GR.w),'c');if(p&&(p.char|0)===i)icon('success',x+98,y+16,24);UI.rects.push({x,y,w:114,h:184,i});});
+  // the highlighted rider, big and spinning
+  const C=CHARS[sel];bevel(518,96,258,378,.7,'16,30,84');pvTurntable(518,98,258,290,C.pal,wrap);
+  T(C.name,647,392,28,...GR.y,'c');T(C.desc,647,430,12,...GR.w,'c');
+  bevel(24,486,752,40,.7,'40,30,10');icon('tip',40,506,46);rich('YOUR RIDER CHANGES HOW YOU LOOK, NOT HOW YOU RIDE.',410,498,13,...GR.w,'c');
   legend('{LS} CHOOSE   {x} PICK RIDER   {o} BACK');}
 // "playing as" chip on the main menu
 function profileChip(){const p=PROFILE(),x=588;rr(x,14,196,46,16);hx.fillStyle='rgba(0,10,40,.55)';hx.fill();hx.lineWidth=2;hx.strokeStyle='rgba(255,255,255,.6)';hx.stroke();
