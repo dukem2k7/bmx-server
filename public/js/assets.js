@@ -6,7 +6,12 @@ const ASSETS = {
   green: "assets/textures/green.jpg",
   red: "assets/textures/red.jpg",
   rough: "assets/textures/rough.jpg",
-  sky: "assets/textures/sky.jpg"
+  sky: "assets/textures/sky.jpg",
+  snow: "assets/textures/snow.png",
+  sparkle: "assets/textures/sparkle.png",
+  pinebranch: "assets/textures/pinebranch.png",
+  bark: "assets/textures/bark.png",
+  concrete: "assets/textures/concrete.png"
 };
 
 // icons: menus, settings, certificates, pop-ups (png with transparency, any size; drawn scaled down)

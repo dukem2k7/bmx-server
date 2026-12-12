@@ -36,7 +36,7 @@ for(const k of jumpZones){const es=.2,n=Math.round(18/es)+1,x0=TX[k]-9,z1=TZ[k]+
 
 // ================= track meshes (shared layout, dressed by the map theme)
 { const ground=new THREE.PlaneGeometry(700,700);ground.rotateX(-Math.PI/2);const uv=ground.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*175,uv.getY(i)*175);
-  scene.add(new THREE.Mesh(ground,TH.ground));
+  {const gm=new THREE.Mesh(ground,TH.ground);if(ARENA)gm.position.y=-.08;scene.add(gm);}   // arenas lay their own floor on top
   if(!ARENA){
   const half=Math.floor(Ns/2);scene.add(new THREE.Mesh(bandGeo(0,half,-TW/2,TW/2,.03,4),TH.track),new THREE.Mesh(bandGeo(half,Ns,-TW/2,TW/2,.05,4),TH.track));
   scene.add(new THREE.Mesh(bandGeo(0,Ns,-(TW/2+.5),-(TW/2+3.4),.012,3),TH.verge),new THREE.Mesh(bandGeo(0,Ns,TW/2+.5,TW/2+3.4,.012,3),TH.verge));

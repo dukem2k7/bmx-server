@@ -28,17 +28,33 @@ const crossGeo=(w,h)=>{const g=new THREE.BufferGeometry(),p=[],u=[],ix=[];for(le
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g;};
 function scatter(n,minD,maxR,test){const pts=[];let guard=0;while(pts.length<n&&guard++<n*60){const x=(R()*2-1)*maxR,z=(R()*2-1)*maxR;const d=minTrackDist(x,z);if(d<minD||Math.hypot(x-TX[0],z-TZ[0])<22||blocked(x,z))continue;if(test&&!test(x,z,d))continue;pts.push([x,z]);}return pts;}
 function billboards(map,tint,pts,w,h,smin,smax,trunk){const n=pts.length;if(!n)return;
-  const crown=new THREE.InstancedMesh(crossGeo(w,h),new THREE.MeshBasicMaterial({map,alphaTest:.45,side:DS,color:tint}),n),tr=trunk?new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.26,1.6,6),lam(trunk),n):null;
+  const crown=new THREE.InstancedMesh(crossGeo(w,h),new THREE.MeshBasicMaterial({map,alphaTest:.45,side:DS,color:tint}),n),tr=trunk?new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.26,1.6,6),lam(new THREE.Color(trunk).lerp(new THREE.Color('#ffffff'),.55),{map:img('bark')}),n):null;
   const o=new THREE.Object3D();pts.forEach(([x,z],i)=>{const s=smin+R()*(smax-smin);o.rotation.set(0,R()*6,0);o.scale.set(s,s,s);
     if(tr){o.position.set(x,.8*s,z);o.updateMatrix();tr.setMatrixAt(i,o.matrix);}o.position.set(x,(trunk?1.1:0)*s,z);o.updateMatrix();crown.setMatrixAt(i,o.matrix);});
   scene.add(crown);if(tr)scene.add(tr);}
+// 3D pine trees built from branch cards round a bark trunk (one shared mesh, instanced)
+let PINEG=null;
+function pineGeo(){if(PINEG)return PINEG;const gb=new GB(),L=10;
+  for(let i=0;i<L;i++){const y=.9+i*.66,len=2.7*(1-i/L)+.5,n=i<L-1?9:6,droop=len*.32,w=len*.95;
+    for(let j=0;j<n;j++){const a=j/n*Math.PI*2+i*.9,dx=Math.sin(a),dz=Math.cos(a),px=dz,pz=-dx,bx=dx*.1,bz=dz*.1,tx=dx*len,tz=dz*len;
+      gb.quad([bx-px*w*.2,y+.05,bz-pz*w*.2],[tx-px*w/2,y-droop,tz-pz*w/2],[tx+px*w/2,y-droop+.06,tz+pz*w/2],[bx+px*w*.2,y+.05,bz+pz*w*.2],[0,.3],[1,0],[1,1],[0,.7]);}}
+  for(let j=0;j<4;j++){const a=j/4*Math.PI,dx=Math.sin(a)*.7,dz=Math.cos(a)*.7;gb.quad([-dx,6.6,-dz],[dx,6.6,dz],[dx*.15,8.1,dz*.15],[-dx*.15,8.1,-dz*.15],[0,1],[0,0],[1,.4],[1,.6]);}
+  return PINEG=gb.geo();}
+function pines(pts,smin,smax){const n=pts.length;if(!n)return;const bt=img('pinebranch');bt.wrapS=bt.wrapT=THREE.ClampToEdgeWrapping;bt.minFilter=THREE.LinearFilter;bt.generateMipmaps=false;   // no mipmaps: the needles stay full from far away
+  const br=new THREE.InstancedMesh(pineGeo(),vmat({map:bt,alphaTest:.3,side:DS,color:'#e4f2e4'}),n),tk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.32,7.4,6).translate(0,3.7,0),lam('#e8ddd4',{map:img('bark')}),n),o=new THREE.Object3D();
+  pts.forEach(([x,z],i)=>{const s=smin+R()*(smax-smin);o.position.set(x,0,z);o.rotation.set(0,R()*6,0);o.scale.set(s,s,s);o.updateMatrix();br.setMatrixAt(i,o.matrix);tk.setMatrixAt(i,o.matrix);});
+  scene.add(br,tk);}
+// glitter on the snow
+function snowGlitter(){const t=img('sparkle'),g=new THREE.PlaneGeometry(700,700).rotateX(-Math.PI/2),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*90,uv.getY(i)*90);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.position.y=ARENA?.01:.004;m.renderOrder=1;scene.add(m);
+  MAPFX.push(()=>{m.material.opacity=.6+Math.sin(clock*1.7)*.2;});}
 function instancedTo(parent,geo,mat,list,colors){const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((mx,i)=>{m.setMatrixAt(i,mx);if(colors)m.setColorAt(i,new THREE.Color(colors[i%colors.length]));});parent.add(m);return m;}
 function instanced(geo,mat,list,colors){return instancedTo(scene,geo,mat,list,colors);}
 const mx4=(x,y,z,ry=0,s=1,rx=0,rz=0)=>{_o3.position.set(x,y,z);_o3.rotation.set(rx,ry,rz);_o3.scale.setScalar(s);_o3.updateMatrix();return _o3.matrix.clone();};
 
 // ---------------------------------------------------------------- themes
 function themeMeadow(){
-  const T={ground:lam('#b2e276',{map:img('grass')}),track:mDirt,verge:lam('#d0e49a',{map:img('rough'),side:DS,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),curb:tCurb,
+  const T={ground:lam('#b2e276',{map:img('grass')}),track:mDirt,verge:lam('#d0e49a',{map:img('rough'),side:DS,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),curb:tCurb,
     walls:[['green','bmxMertra','#fff27a'],['red','RAD JUICE','#ffffff'],['green','PEDAL POWER','#ffffff'],['red','TRIKE CO.','#ffe14a']].map(a=>lam('#fff',{map:bannerTex(...a),side:DS})),
     post:ph('#eeeef4',80,'#ffffff')};
   T.arch=()=>{const a0=yawAt(0),arch=new THREE.Group();arch.position.set(TX[0],0,TZ[0]);arch.rotation.y=a0;
@@ -72,7 +88,7 @@ function themeAztec(){
     fret(1,1,'rgba(255,245,220,.35)',4);fret(0,0,'rgba(28,24,16,.8)',4);fret(0,0,paint,1.5);
     for(let i=0;i<22;i++){const x=r()*w;g.fillStyle=`rgba(${50+r()*30|0},${110+r()*50|0},${40+r()*20|0},.8)`;g.fillRect(x,0,3+r()*6,6+r()*14);}},true);};
   const T={ground:lam('#8cc45f',{map:img('grass')}),track:lam('#fff',{map:tClay,side:DS}),
-    verge:lam('#a6c068',{map:img('rough'),side:DS,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),
+    verge:lam('#a6c068',{map:img('rough'),side:DS,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
     curb:tex(4,16,g=>{for(let i=0;i<4;i++){g.fillStyle=i%2?'#efe0b8':'#22a58c';g.fillRect(0,i*4,4,4);}}),
     walls:[lam('#fff',{map:glyphWall('#9c9378','rgba(40,190,170,.9)',3),side:DS}),lam('#fff',{map:glyphWall('#a39276','rgba(220,70,40,.85)',5),side:DS}),
       lam('#fff',{map:bannerTex('green','bmxMertra','#ffe14a'),side:DS}),lam('#fff',{map:glyphWall('#958e78','rgba(240,190,40,.9)',9),side:DS})],
@@ -151,13 +167,13 @@ function themeAztec(){
 
 function themeChristmas(){
   DUSTC='#e6eefa';OFFC='#ffffff';DUSTA=.38;
-  const tSnow=tex(64,64,(g,w,h)=>{g.fillStyle='#eef3fa';g.fillRect(0,0,w,h);speck(g,w,h,900,['#e2eaf5','#ffffff','#d8e2ef','#f4f8fd']);for(let i=0;i<20;i++){g.fillStyle='rgba(150,190,255,.5)';g.fillRect(R()*w|0,R()*h|0,1,1);}});
+  const tSnow=img('snow');
   const tPacked=tex(64,64,(g,w,h)=>{g.fillStyle='#c7cfdb';g.fillRect(0,0,w,h);speck(g,w,h,1100,['#b6bfcd','#d4dbe5','#adb7c6','#dfe5ee']);
     for(const x of[17,23,40,46])for(let y=0;y<h;y++){g.fillStyle=`rgba(80,90,115,${.16+R()*.14})`;g.fillRect(x+((R()*2)|0),y,3,1);}
     for(let i=0;i<30;i++){g.fillStyle='rgba(140,120,100,.22)';g.fillRect(R()*w|0,R()*h|0,2,1);}for(let i=0;i<14;i++){g.fillStyle='rgba(255,255,255,.7)';g.fillRect(R()*w|0,R()*h|0,2,2);}});
   const candy=stripes('#ffffff','#d8222a',4);candy.repeat.set(1,3);
   const T={ground:lam('#ffffff',{map:tSnow}),track:lam('#fff',{map:tPacked,side:DS}),
-    verge:lam('#e8eef8',{map:tSnow,side:DS,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),curb:tCurb,
+    verge:lam('#e8eef8',{map:tSnow,side:DS,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),curb:tCurb,
     walls:[lam('#fff',{map:bannerTex('red','bmxMertra','#ffe14a'),side:DS}),
       lam('#fff',{map:boardTex('#ffffff',(g,w,h)=>{g.fillStyle='#d8222a';for(let x=-64;x<w+64;x+=28){g.beginPath();g.moveTo(x,0);g.lineTo(x+14,0);g.lineTo(x-18,h);g.lineTo(x-32,h);g.closePath();g.fill();}boardText(g,'JINGLE JUICE','#ffffff','#126b34');}),side:DS}),
       lam('#fff',{map:bannerTex('green','SNOW CO.','#ffffff'),side:DS}),
@@ -197,7 +213,7 @@ function themeChristmas(){
   // the big christmas tree (scaled down for the fightyard)
   T.bigTree=(CX,CZ,sc=1)=>{const G0=new THREE.Group();const scene0=scene;{const scene=G0;
     const tm=lam('#1d6a34'),tm2=lam('#e8f0fa');
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.2,4,7),lam('#5a3a22'));trunk.position.set(CX,2,CZ);scene.add(trunk);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.2,4,7),lam('#ffffff',{map:img('bark')}));trunk.position.set(CX,2,CZ);scene.add(trunk);
     const tiers=[[9,10,7],[7.4,9,13],[5.6,8,18.5],[3.6,7,23.5]];
     for(const [r,h,y] of tiers){const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),tm);c.position.set(CX,y,CZ);scene.add(c);const s=new THREE.Mesh(new THREE.ConeGeometry(r*.55,h*.42,10),tm2);s.position.set(CX,y+h*.3,CZ);scene.add(s);}
     const orn=[],oc=[];for(let i=0;i<90;i++){const t=R(),y=3+t*24,rr=(1-t)*8.6+.8,a=R()*Math.PI*2;orn.push(mx4(CX+Math.cos(a)*rr,y,CZ+Math.sin(a)*rr,0,1));}
@@ -229,7 +245,8 @@ function themeChristmas(){
       for(let i=0;i<5;i++){const y0=10+i*20,hw=10+i*5.5;g.fillStyle=['#1e5a30','#22663a','#1a5030'][i%3];g.beginPath();g.moveTo(32,y0-8);g.lineTo(32+hw,y0+24);g.lineTo(32-hw,y0+24);g.closePath();g.fill();
         g.fillStyle='#f4f8ff';g.beginPath();g.moveTo(32,y0-8);g.lineTo(32+hw*.55,y0+9);g.lineTo(32+hw*.2,y0+6);g.lineTo(32,y0+10);g.lineTo(32-hw*.3,y0+6);g.lineTo(32-hw*.55,y0+9);g.closePath();g.fill();
         g.fillRect(32-hw,y0+22,hw*2,3);}},true);
-    billboards(tPine,'#ffffff',scatter(170,11,125),4.4,8,.8,1.6,null);
+    pines(scatter(170,11,125),.8,1.6);
+    snowGlitter();
     // log cabins with lit windows and snowy roofs
     const logT=tex(64,32,(g,w,h)=>{g.fillStyle='#7a4e2c';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=6){g.fillStyle='#5a3820';g.fillRect(0,y,w,2);g.fillStyle='#9a6a40';g.fillRect(0,y+2,w,1);}});
     const winM=unlitM('#ffcf70'),roofM=lam('#f4f8ff'),logM=lam('#fff',{map:logT});

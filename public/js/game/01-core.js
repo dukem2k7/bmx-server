@@ -89,11 +89,12 @@ const post=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial(
   void main(){vec3 c=texture2D(tD,vUv).rgb+flash;vec3 q=vec3(31.,63.,31.);if(dith>.5)c=floor(c*q+b4(gl_FragCoord.xy)*.94)/q;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`}));
 const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);postScene.add(post);
 const loader=new THREE.TextureLoader();
-function img(key){const t=loader.load(ASSETS[key]);t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapNearestFilter;t.anisotropy=1;return t;}
+const IMGC={};
+function img(key){if(IMGC[key])return IMGC[key];const t=IMGC[key]=loader.load(ASSETS[key]);t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapNearestFilter;t.anisotropy=1;return t;}
 const scene=new THREE.Scene();
 const FOGC=new THREE.Color(LOOK.fog);
 scene.fog=new THREE.Fog(FOGC,LOOK.fn,LOOK.ff);
-const camera=new THREE.PerspectiveCamera(68,W/H,0.1,440);
+const camera=new THREE.PerspectiveCamera(68,W/H,0.25,440);   // near plane not too close: keeps the ground layers from flickering
 const sunDir=new V3(...LOOK.sun).normalize();
 const tSky=THEMEKEY==='meadow'?img('sky'):skyTex(THEMEKEY);tSky.wrapS=THREE.MirroredRepeatWrapping;tSky.wrapT=THREE.ClampToEdgeWrapping;tSky.repeat.set(4,1);tSky.minFilter=THREE.LinearFilter;tSky.generateMipmaps=false;
 const sky=new THREE.Mesh(new THREE.SphereGeometry(380,24,16),new THREE.MeshBasicMaterial({map:tSky,side:THREE.BackSide,depthWrite:false,fog:false}));

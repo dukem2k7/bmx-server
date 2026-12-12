@@ -1,6 +1,6 @@
 'use strict';
 // ================= front end, Trike Racers style: icon menus, settings, certificates, save file, changelog
-const GAME_VERSION='BETA 1.8';
+const GAME_VERSION='BETA 1.8.1';
 const ICON={};for(const k in UIICONS){const im=new Image();im.src=UIICONS[k];ICON[k]=im;}
 function icon(k,cx,cy,s,alpha=1,gray=false){const im=ICON[k];if(!im||!im.complete)return;hx.save();hx.globalAlpha=alpha;if(gray)hx.filter='grayscale(1) brightness(.85)';
   hx.imageSmoothingEnabled=true;hx.drawImage(im,Math.round(cx-s/2),Math.round(cy-s/2),Math.round(s),Math.round(s));hx.restore();}

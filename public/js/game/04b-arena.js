@@ -5,18 +5,15 @@ const FY=(()=>{if(!ARENA)return null;
   const S=34,D={S,spawns:[],boxes:[],crates:[],bases:{red:[-25,0],blue:[25,0]},ice:[],solid:[]};
   const xmas=MAPKEY==='fy_christmas';
   // ---- materials
-  const tConc=tex(128,128,(g,w,h)=>{g.fillStyle='#a5a8af';g.fillRect(0,0,w,h);speck(g,w,h,3200,['#999ca3','#b0b3ba','#8e9198','#b9bcc3']);
-    for(let i=0;i<7;i++){g.fillStyle=`rgba(70,70,78,${.05+R()*.08})`;g.beginPath();g.ellipse(R()*w,R()*h,6+R()*16,4+R()*10,R()*3,0,7);g.fill();}
-    g.fillStyle='rgba(60,62,72,.6)';g.fillRect(0,0,w,2);g.fillRect(0,0,2,h);g.fillStyle='rgba(255,255,255,.15)';g.fillRect(0,2,w,1);g.fillRect(2,0,1,h);});
-  const tConcL=tex(64,64,(g,w,h)=>{g.fillStyle='#c2c5cc';g.fillRect(0,0,w,h);speck(g,w,h,900,['#b6b9c0','#cdd0d6','#aeb1b8']);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,0,w,1);});
-  const tConcD=tex(64,64,(g,w,h)=>{g.fillStyle='#7d8088';g.fillRect(0,0,w,h);speck(g,w,h,900,['#71747c','#868991','#6a6d75']);});
+  const tConc=img('concrete');
   const tLink=tex(32,32,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#c9ced6';g.lineWidth=2;g.beginPath();g.moveTo(0,0);g.lineTo(w,h);g.moveTo(w,0);g.lineTo(0,h);g.stroke();},false);
   const tGift=tex(64,64,(g,w,h)=>{g.fillStyle='#d8222a';g.fillRect(0,0,w,h);g.fillStyle='#f0c040';g.fillRect(28,0,8,h);g.fillRect(0,28,w,8);g.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<10;i++){g.beginPath();g.arc(R()*w,R()*h,2,0,7);g.fill();}});
-  const tSnowF=tex(64,64,(g,w,h)=>{g.fillStyle='#e9eef6';g.fillRect(0,0,w,h);speck(g,w,h,900,['#dfe6f0','#f6f9fd','#d5deea']);for(let i=0;i<16;i++){g.fillStyle='rgba(150,165,190,.35)';g.fillRect(R()*w|0,R()*h|0,3,1);}});
   // ---- the floor
   {const f=new THREE.PlaneGeometry(2*S,2*S).rotateX(-Math.PI/2),uv=f.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*S/2,uv.getY(i)*S/2);
-    scene.add(new THREE.Mesh(f,lam('#fff',{map:xmas?tSnowF:tConc,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})));}
-  if(xmas){mRamp=lam('#fff',{map:TH.rampTop.uniforms.map.value,side:DS});}else{mRamp=lam('#fff',{map:tConcL,side:DS});mWood=lam('#fff',{map:tConcD,side:DS});mLip=ph('#d9dee5',130,'#ffffff');}
+    scene.add(new THREE.Mesh(f,lam(xmas?'#ffffff':'#f2f2f2',{map:xmas?img('snow'):tConc})));}
+  // ramp tops sit a hair in front of the floor where they meet it, so the two never flicker
+  const top={side:DS,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
+  if(xmas){mRamp=lam('#fff',{map:img('snow'),...top});}else{mRamp=lam('#ffffff',{map:tConc,...top});mWood=lam('#8c8c90',{map:tConc,side:DS});mLip=ph('#d9dee5',130,'#ffffff');}
   RAMP_UP=true;
   const copeM=xmas?ph('#bfe6ff',110,'#ffffff'):ph('#d9dee5',130,'#ffffff');
   const cope=(x,z,a,w,h)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,w,6),copeM);m.rotation.set(0,a,Math.PI/2,'YXZ');m.position.set(x,h,z);scene.add(m);};
@@ -32,16 +29,16 @@ const FY=(()=>{if(!ARENA)return null;
     for(const [cx,cz,a] of[[x,z-w/2,0],[x,z+w/2,0],[x-w/2,z,Math.PI/2],[x+w/2,z,Math.PI/2]])cope(cx,cz,a,w,h);}
   // banks all the way round, so you can ride up the edge and swing back in
   const BL=4.6,BH=1.25;
-  for(const [x,z,a] of[[0,S-BL,0],[0,-(S-BL),Math.PI],[S-BL,0,Math.PI/2],[-(S-BL),0,-Math.PI/2]])addRamp(x,z,a,BL,2*S-2*BL-.2,0,BH,1.7);
+  for(const [x,z,a] of[[0,S-BL,0],[0,-(S-BL),Math.PI],[S-BL,0,Math.PI/2],[-(S-BL),0,-Math.PI/2]])addRamp(x,z,a,BL-.06,2*S-2*BL-.2,0,BH,1.7);   // stops just short of the wall
   if(xmas){
     // the tree in the middle, an ice rink, a giant present to jump and snow kickers
     TH.bigTree(0,0,.42);D.solid.push({x:0,z:0,r:4.8});
     const tb=new CANNON.Body({mass:0,collisionFilterGroup:G_WALL,collisionFilterMask:G_BIKE|G_PROP|G_RAG});tb.addShape(new CANNON.Cylinder(4.5,4.5,4,14));tb.position.set(0,2,0);tb.soft=true;world.addBody(tb);
-    const rink=new THREE.Mesh(new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2),phm({color:'#bfe4ff',shininess:140,specular:'#ffffff'}));rink.scale.set(10,1,6);rink.position.set(0,.03,-20);scene.add(rink);
+    const rink=new THREE.Mesh(new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2),phm({color:'#bfe4ff',shininess:140,specular:'#ffffff',polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));rink.scale.set(10,1,6);rink.position.set(0,.03,-20);scene.add(rink);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.06,4,40).rotateX(Math.PI/2),lam('#f6f9ff'));rim.scale.set(10.2,6,6.2);rim.position.set(0,.06,-20);scene.add(rim);
     D.ice.push({x:0,z:-20,rx:10,rz:6});
     const keep=mWood;mWood=lam('#fff',{map:tGift,side:DS});funbox(0,20,6,1.05,3);mWood=keep;
-    for(const s of[-1,1]){const rb=new THREE.Mesh(new THREE.BoxGeometry(s>0?6:1,.04,s>0?1:6),lam('#f0c040'));rb.position.set(0,1.07,20);scene.add(rb);}
+    for(const s of[-1,1]){const rb=new THREE.Mesh(new THREE.BoxGeometry(s>0?6.02:1,.04,s>0?1:6.02+(s>0?0:.01)),lam('#f0c040',{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));rb.position.set(0,1.075+(s>0?0:.005),20);scene.add(rb);}
     for(const [x,z] of[[16,16],[-16,16],[16,-16],[-16,-16]])kicker(x,z,Math.atan2(-x,-z),2.7,3.2,1.15);
     for(const [x,z] of[[-12,-8],[12,8],[-21,12],[21,-12],[8,-30],[-8,30]])knockAt(x,z);
   }else{
@@ -51,7 +48,7 @@ const FY=(()=>{if(!ARENA)return null;
     for(const [x,z] of[[15,15],[-15,15],[15,-15],[-15,-15]])kicker(x,z,Math.atan2(-x,-z),2.7,3.2,1.15);
     for(const [x,z] of[[-12,-6],[12,6],[-22,14],[22,-14],[6,-29],[-6,29],[-29,-24],[29,24]])knockAt(x,z);
     // painted lines on the floor
-    const paint=lam('#f4f4f4',{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const paint=lam('#f4f4f4',{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
     for(const r0 of[13.5]){const m=new THREE.Mesh(new THREE.RingGeometry(r0-.15,r0+.15,48).rotateX(-Math.PI/2),paint);m.position.y=.02;scene.add(m);}
   }
   // ---- one heightfield for the whole yard (balls, ragdolls and props roll over the ramps)
