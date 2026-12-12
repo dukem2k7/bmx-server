@@ -16,7 +16,7 @@ addEventListener('keydown',e0=>{if(UI.binding){bindCapture(e0);e0.preventDefault
   if(menuKey(e))return;
   if(RACE.state==='intro'&&(e.code==='KeyK'||e.code==='Enter'||e.code==='Escape')){RACE.introT=99;return;}
   if(KM[e.code]==='up'&&!e.repeat)crossPress();
-  if(e.code==='KeyI'&&!e.repeat&&RACE.state==='race'&&!paused&&!player.auto)useItem(player);
+  if(e.code==='KeyI'&&!e.repeat)triPress();
   if(e.code==='KeyL'&&!e.repeat)jumpDown=performance.now();
   if(KM[e.code])keys[KM[e.code]]=true;
   if(TK[e.code]&&!e.repeat&&!paused&&!player.auto)player.trickQ.push({id:TK[e.code],t:clock});
@@ -24,7 +24,7 @@ addEventListener('keydown',e0=>{if(UI.binding){bindCapture(e0);e0.preventDefault
   if(e.code==='Backspace'&&!e.repeat&&!paused&&RACE.state==='race'&&!player.S.bailing&&!player.auto)respawnOnTrack(player);
   if(e.code==='KeyM'){AU.on=!AU.on;SET.mute=!AU.on;saveSettings();}});
 // a quick tap of ○ still registers as a (small) hop
-addEventListener('keyup',e0=>{const e=remapEv(e0);if(e.code==='KeyL'){const h=performance.now()-jumpDown;if(h<110){setTimeout(()=>{keys.jump=false;},110-h);return;}}if(KM[e.code])keys[KM[e.code]]=false;});
+addEventListener('keyup',e0=>{const e=remapEv(e0);if(e.code==='KeyI')triRelease();if(e.code==='KeyL'){const h=performance.now()-jumpDown;if(h<110){setTimeout(()=>{keys.jump=false;},110-h);return;}}if(KM[e.code])keys[KM[e.code]]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 // a real pad (standard mapping): 0 ×  1 ○  2 □  3 △  4 L1  5 R1  6 L2  7 R2  8 SELECT  9 START  12-15 d-pad
 let padPrev=[],padYPrev=0,padXPrev=0;
@@ -44,7 +44,7 @@ function pollPad(){pad.up=pad.down=pad.left=pad.right=pad.jump=pad.leanF=pad.lea
   else{if(ed(0))crossPress();if(ed(9))togglePause();}
   const map={4:'superman',5:'tailwhip',6:'barspin',7:'nohander'};
   for(const i in map)if(ed(+i)&&RACE.state!=='title'&&!player.auto)player.trickQ.push({id:map[i],t:clock});
-  if(ed(3)&&RACE.state==='race'&&!paused&&!player.auto)useItem(player);
+  if(ed(3))triPress();else if(!b(3)&&padPrev[3])triRelease();
   if(ed(8)&&RACE.state==='race'&&!paused&&!player.S.bailing&&!player.auto)respawnOnTrack(player);
   padPrev=gp.buttons.map(x=>x.pressed);}
 function tapPedal(r){r.taps.push(clock);r.strokeT=.3;}
@@ -57,7 +57,7 @@ function newRace(){
   // grid: CPUs line up in front, you start at the back (two riders share the front row)
   const n=racers.length,slots=n<=2?[[Ns-7,-1.7],[Ns-7,1.7]]:[[Ns-6,-1.7],[Ns-6,1.7],[Ns-11,-1.7],[Ns-11,1.7]];
   racers.forEach((r,i)=>{const sl=n<=2?slots[i]:slots[r===player?n-1:i-1],k=sl[0],lat=sl[1];placeAt(r,k,lat);r.prog=k-Ns;r.idx=k;r.onSC=false;r.scGo=false;r.scLap=-1;r.wideT=0;r.charges=0;r.padCd=0;r.lapsDone=0;r.lapStart=0;r.bestLap=Infinity;r.finished=false;r.finishTime=Infinity;r.auto=r!==player&&!r.remote;r.S.score=0;r.S.cash=0;r.st=null;r.maxPedal=13.5;r.stuckT=0;r.jumpLock=true;r.trickQ.length=0;});
-  RACE.state='intro';RACE.introT=0;RACE.count=3.6;RACE.lastCount=4;RACE.t=0;RACE.finishOrder=0;RACE.falseStart=false;RACE.wTime=0;clearItems();racers.forEach(r=>{r.item=null;r.roll=0;r.boostT=0;r.shieldT=0;r.stallT=0;r.itemT=0;});
+  RACE.state='intro';RACE.introT=0;RACE.count=3.6;RACE.lastCount=4;RACE.t=0;RACE.finishOrder=0;RACE.falseStart=false;RACE.wTime=0;clearItems();racers.forEach(r=>{r.item=null;r.roll=0;r.boostT=0;r.shieldT=0;r.stallT=0;r.itemT=0;resetCombat(r);});TRI.down=false;TRI.done=true;
   snapCam();hideCombo(true);}
 function togglePause(){if(RACE.state!=='race'&&RACE.state!=='countdown')return;if(NET.inRace){UI.netMenu=!UI.netMenu;UI.menu=0;return;}paused=!paused;UI.menu=0;for(const k in keys)keys[k]=false;}
 

@@ -110,16 +110,27 @@ const TIPS=['TAP {x} RIGHT AS THE "1" SHOWS FOR A TURBO START',
   'PRESS {L1} {R1} {L2} {R2} IN THE AIR FOR TRICKS. FINISH THEM BEFORE YOU LAND!',
   'STUCK? PRESS {SEL} TO GET BACK ON THE TRACK',
   'TAP {x} AS FAST AS YOU CAN TO SPRINT PAST THE CPU',
-  'PRESS {tri} TO FIRE YOUR POWER-UP. BOTTLE ROCKETS HOME IN ON THE LEADER',
+  'PRESS {tri} TO FIRE YOUR WEAPON. HOLD {tri} TO USE YOUR BUFF',
+  'GOLD CRATES HOLD BUFFS. YOU GET ONE TO THREE EVERY RACE, SO DON\'T MISS THEM',
+  'GOT THE THUNDERCLOUD OVER YOU? BUMP INTO ANOTHER RIDER TO PASS IT ON',
+  'PLUNGER ON YOUR BIKE? HOP WITH {o} TO SHAKE IT OFF',
+  'SHRUNK RIDERS GET SQUASHED IF YOU RIDE INTO THEM',
   'LAND CLEAN FOR A BOOST. TAP {x} THE MOMENT YOU TOUCH DOWN FOR A PERFECT LANDING!',
-  'HOLD {LSud} BACK AS YOU FIRE TO SEND A ROCKET OR BALL AT WHOEVER IS BEHIND YOU',
+  'HOLD {LSud} BACK AS YOU FIRE TO SEND A ROCKET, PLUNGER OR BALLOON AT WHOEVER IS BEHIND YOU',
   'EVERY TRACK HAS A RISKY SHORTCUT. LOOK FOR THE SIGN!',
   'EVERY RACE PAYS OUT. SPEND YOUR CASH IN THE BMX BRIEFCASE',
   'GOLD AND PLATINUM ENVELOPES HAVE THE BEST SHOT AT A LEGENDARY WRAP',
   'ROCKET BOOST HAS THREE BURSTS. RAM RIDERS WHILE IT BURNS!',
-  'BUBBLE SHIELD BOUNCES ROCKETS BACK. PRESS {tri} AGAIN TO BURST IT'];
+  'BUBBLE SHIELD BOUNCES ROCKETS BACK. PRESS {tri} AGAIN TO BURST IT',
+  'JETPACKS AND HAMSTER BALLS CAN\'T BE HIT BY ANYTHING'];
 const HELP=[['{LSlr}','STEER'],['{LSud}','LEAN  (PULL BACK = WHEELIE, PUSH + {sq} = STOPPIE)'],['{x}','PEDAL  (HOLD = CRUISE, TAP FAST = SPRINT)'],['{sq}','BRAKE / REVERSE'],
-  ['{o}','BUNNY HOP  (HOLD TO CHARGE)'],['{tri}','USE POWER-UP  (HOLD {LSud} TO AIM AHEAD / BEHIND)'],['IN THE AIR',''],['{LSlr} {LSud}','SPIN / FLIP'],['{L1}{R1}{L2}{R2}','SUPERMAN / TAILWHIP / BARSPIN / NO-HANDER'],['{x} ON LANDING','PERFECT LANDING = BIG BOOST'],['{SEL}','BACK ON TRACK'],['{ST}','PAUSE']];
+  ['{o}','BUNNY HOP  (HOLD TO CHARGE)'],['{tri}','FIRE WEAPON  (HOLD {LSud} TO AIM AHEAD / BEHIND)'],['HOLD {tri}','USE BUFF  (FROM GOLD CRATES)'],['IN THE AIR',''],['{LSlr} {LSud}','SPIN / FLIP'],['{L1}{R1}{L2}{R2}','SUPERMAN / TAILWHIP / BARSPIN / NO-HANDER'],['{x} ON LANDING','PERFECT LANDING = BIG BOOST'],['{SEL}','BACK ON TRACK'],['{ST}','PAUSE']];
+// soaked by a water balloon: drips all over the screen
+const SOAKB=[];for(let i=0;i<14;i++)SOAKB.push({x:40+Math.random()*720,y:40+Math.random()*460,r:24+Math.random()*46,d:20+Math.random()*80});
+function drawSoak(t){const a=clamp(t/1.2,0,1)*.55;hx.save();hx.globalAlpha=a;
+  for(const b of SOAKB){const y=b.y+(2.4-t)*b.d*.5;const g=hx.createRadialGradient(b.x-b.r*.3,y-b.r*.3,2,b.x,y,b.r);g.addColorStop(0,'rgba(230,250,255,.9)');g.addColorStop(.6,'rgba(110,200,255,.55)');g.addColorStop(1,'rgba(40,120,220,.2)');
+    hx.fillStyle=g;hx.beginPath();hx.arc(b.x,y,b.r,0,7);hx.fill();hx.fillRect(b.x-b.r*.18,y,b.r*.36,b.d*.6);hx.beginPath();hx.arc(b.x,y+b.d*.6,b.r*.22,0,7);hx.fill();}
+  hx.restore();}
 // title logo: chrome lettering, swoosh, sticker badge, spinning wheel, shine sweep (built once, animated bits drawn per frame)
 const LF='"Trebuchet MS","Trebuchet",sans-serif';
 let LOGO=null,LOGOM=null,LOGOS=null;
@@ -203,14 +214,26 @@ function drawRaceHUD(dt){const P=player,S=P.S;
   const pos=raceRank().indexOf(P)+1;
   bevel(10,10,200,84);T(pos+(['st','nd','rd'][pos-1]||'th'),18,10,48,...GR.y);T('LAP '+Math.min(LAPS,P.lapsDone+1)+'/'+LAPS,112,18,20,...GR.w);T('$'+(S.cash||0).toLocaleString(),112,48,18,...GR.g);
   bevel(590,10,200,80);T('TIME',782,14,12,...GR.k,'r');T(fmt(P.finished?P.finishTime:RACE.t),782,28,28,...GR.w,'r');T('BEST '+fmt(P.bestLap),782,66,14,...GR.c,'r');
-  UI.itemBump=Math.max(0,UI.itemBump-dt);const bs=Math.round(64+UI.itemBump*20),bx=400-bs/2,by=8;bevel(bx,by,bs,bs,.6);
-  const burst=!P.item&&!(P.roll>0)&&P.shieldT>0&&P.canBurst,id=P.roll>0?(P.rollShow||'boost'):P.item||(burst?'shield':null);if(id)hx.drawImage(ICONS[id],bx+4,by+4,bs-8,bs-8);else T('?',400,by+12,36,...GR.k,'c');
-  if(P.item==='boost'&&P.charges>0)T('x'+P.charges,bx+bs-4,by+bs-26,18,...GR.y,'r');
-  T(burst?'BURST IT!':id?(P.roll>0?'...':ITEMS[id]):'NO ITEM',400,by+bs+4,11,...GR.w,'c');
-  if(P.item&&AIMABLE[P.item]&&!(P.roll>0)&&SET.hints)rich('{LSud} AIM',400,by+bs+19,10,...GR.k,'c');if(id&&!(P.roll>0)&&((clock*3)|0)%3)hx.drawImage(glyphCanvas('tri',22),bx+bs-10,by+bs-14);
+  if(P.soakT>0)drawSoak(P.soakT);
+  // weapon slot (? boxes)
+  UI.itemBump=Math.max(0,UI.itemBump-dt);const bs=Math.round(64+UI.itemBump*20),bx=348-bs/2,by=8;bevel(bx,by,bs,bs,.6,'60,20,20');
+  const burst=!P.item&&!(P.roll>0)&&P.shieldT>0&&P.canBurst,id=P.roll>0?(P.rollShow||'rocket'):P.item||(burst?'shield':null);if(id)hx.drawImage(ICONS[id],bx+4,by+4,bs-8,bs-8);else T('?',348,by+12,36,...GR.k,'c');
+  if(P.item&&P.charges>0)T('x'+P.charges,bx+bs-4,by+bs-26,18,...GR.y,'r');
+  T(burst?'BURST IT!':id?(P.roll>0?'...':ITEMS[id]||BUFFS[id]):'WEAPON',348,by+bs+4,10,...GR.w,'c');
+  if(P.item&&!(P.roll>0)&&SET.hints)T(ITEM_KIND[P.item],348,by+bs+18,9,...GR.k,'c');
+  // buff slot (gold crates)
+  UI.buffBump=Math.max(0,(UI.buffBump||0)-dt);const fs=Math.round(52+UI.buffBump*20),fx=480-fs/2,fy=14+(52-fs)/2;bevel(fx,fy,fs,fs,.75,'120,80,0');
+  rr(fx,fy,fs,fs,10);hx.lineWidth=2;hx.strokeStyle='#ffd21f';hx.stroke();
+  const bid=P.broll>0?(P.brollShow||'boost'):P.buff;if(bid)hx.drawImage(ICONS[bid],fx+4,fy+4,fs-8,fs-8);else icon('gold',480,40,34,.35);
+  if(P.buff&&P.bcharges>0)T('x'+P.bcharges,fx+fs-3,fy+fs-22,16,...GR.y,'r');
+  T(bid?(P.broll>0?'...':BUFFS[bid]):'BUFF',480,72,10,...(bid?GR.g:GR.k),'c');
+  const hasW=(P.item||P.roll>0)&&!burst,hasB=P.buff&&!(P.broll>0);
+  if(((clock*3)|0)%3){if(hasW||burst)hx.drawImage(glyphCanvas('tri',22),bx+bs-10,by+bs-14);if(hasB)hx.drawImage(glyphCanvas('tri',20),fx+fs-9,fy+fs-12);}
+  if(hasB&&hasW&&SET.hints)rich('HOLD {tri}',480,86,10,...GR.k,'c');else if(P.item&&AIMABLE[P.item]&&!(P.roll>0)&&SET.hints)rich('{LSud} AIM',348,by+bs+30,10,...GR.k,'c');
   bevel(10,476,160,114,.5);hx.lineJoin='round';
   for(const [w,c] of[[7,'#101014'],[4,'#d8b07a']]){hx.strokeStyle=c;hx.lineWidth=w;hx.beginPath();for(let k=0;k<=Ns;k+=3){const p=mp(TX[k%Ns],TZ[k%Ns]);k?hx.lineTo(MAPX+p[0],MAPY+p[1]):hx.moveTo(MAPX+p[0],MAPY+p[1]);}hx.closePath();hx.stroke();}
   {const s=mp(TX[0],TZ[0]);hx.fillStyle='#fff';hx.fillRect(MAPX+s[0]-3,MAPY+s[1]-3,6,6);}
+  for(const c of BSPOTS)if(c.show&&((clock*4)|0)%2){const p=mp(c.x,c.z);hx.fillStyle='#000';hx.fillRect(MAPX+p[0]-5,MAPY+p[1]-5,10,10);hx.fillStyle='#ffd21f';hx.fillRect(MAPX+p[0]-4,MAPY+p[1]-4,8,8);}
   for(const [r,c] of[...racers.filter(x=>x!==player).map(x=>[x,x.mapCol||'#ff3d8b']),[player,player.mapCol||'#ffe14a']]){const p=mp(r.root.position.x,r.root.position.z);hx.fillStyle='#000';hx.fillRect(MAPX+p[0]-4,MAPY+p[1]-4,8,8);hx.fillStyle=c;hx.fillRect(MAPX+p[0]-3,MAPY+p[1]-3,6,6);}
   const sp=S.bailing?0:(S.grounded?Math.abs(S.speed):S.vel.length());drawSpeedo(sp*3.6,P.sprint);
   if(UI.resShow){UI.combo=null;UI.live=null;UI.msg=null;}

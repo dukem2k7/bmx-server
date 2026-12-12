@@ -84,10 +84,10 @@ function makeRacer(o){
   r.shWheelR=new CANNON.Cylinder(.3,.3,.06,10);r.shWheelF=new CANNON.Cylinder(.3,.3,.06,10);
   world.addBody(b);IX=b.inertia.x;IY=b.inertia.y;IZ=b.inertia.z;
   b.addEventListener('collide',e=>{if(r.S.bailing)return;const o=e.body,c=e.contact,sh=c.bi===b?c.si:c.sj,imp=Math.abs(c.getImpactVelocityAlongNormal());r.lastHit={o,imp,torso:sh===r.shTorso||sh===r.shHead};
-    if(o.isHazard){if(r.shieldT>0){r.shieldT=0;r.shieldPop=true;}else r.pendingBail=true;return;}
+    if(o.isHazard){if(!hitBlock(r))r.pendingBail=true;return;}
     if(o.isGround){if(sh===r.shTorso||sh===r.shHead)r.pendingBail=true;return;}
     if(o.mass>0&&o.mass<50)return;
-    if(imp>(o.mass>0?10:9.5)){if(r.shieldT>0){r.shieldT=0;r.shieldPop=true;}else r.pendingBail=true;}});
+    if(imp>(o.mass>0?10:9.5)){if(!hitBlock(r))r.pendingBail=true;}});
   r.wheels=[0,1].map(()=>({comp:.03,contact:true,load:0,slip:0,vLong:0,n:new V3(0,1,0),spd:0,ang:0}));
   r.mats={frame:M.frame,grip:M.grip,rim:M.rim,hub:M.hub,chrome:M.chrome,skin:RM.skin,shirt:RM.shirt,pants:RM.pants,sole:RM.sole,helmet:RM.helmet};
   return r;}

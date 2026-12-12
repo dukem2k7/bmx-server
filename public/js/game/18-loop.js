@@ -24,7 +24,7 @@ function frame(now){
         else pop('GO!','#7cff4a');
         for(const c of CPUS)if(racers.includes(c)&&R()<[.2,.45,.7][SKILL()]){c.boostT=1;c.boostF=720;}}}
     const racing=RACE.state==='race'||RACE.state==='done';
-    if(racing){RACE.t+=dt;for(const r of racers)if(r.auto)aiThink(r,dt);}
+    if(racing){RACE.t+=dt;triTick(dt);for(const r of racers)if(r.auto)aiThink(r,dt);}
     else for(const r of racers){const i=r.input;i.up=i.left=i.right=i.jump=false;i.down=true;i.steer=0;}
     netTick(dt);
     acc+=dt;let n=0;while(acc>=STEP&&n<8){for(const r of racers)preStep(r,STEP);world.step(STEP);for(const r of racers)postStep(r,STEP);acc-=STEP;n++;}if(n>=8)acc=0;netPost();
@@ -37,4 +37,4 @@ function frame(now){
   renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.autoClear=false;renderer.render(flareScene,flareCam);renderer.autoClear=true;
   renderer.setRenderTarget(null);renderer.render(postScene,postCam);drawUI(paused?0:dt);drawOverlays();}
 requestAnimationFrame(frame);
-window.__game={dressRider,PROFILES,PROFILE,CHARS,netOnFinish,UPG,BC,applyWrap,payout,netSend,netLeave,placeAt,scYaw,heightAt,snapCam,VIEW,CPUS,SC,PADS,DARTS,GIFTS,scLocate,scAt,applyCpuSetup,giveBoost,shieldBurst,SET,STATS,CERTS:()=>CERTS,UI2:UI,frontItems,onFinish,NET,REMOTES,racers,serverNow,netCreate,netJoin,MAPKEY,HAZ,ZONES,surfAt,pickMap,UI,player,bot,RACE,Ns,start,newRace,TX,TZ,world,heading,useItem,BOXES,SLICKS,ROCKETS,BALLS};
+window.__game={useItem,useBuff,ITEMS,BUFFS,BSPOTS,CLOUDS,TRAPS,ROCKETS,triPress,triRelease,raceRank,dressRider,PROFILES,PROFILE,CHARS,netOnFinish,UPG,BC,applyWrap,payout,netSend,netLeave,placeAt,scYaw,heightAt,snapCam,VIEW,CPUS,SC,PADS,DARTS,GIFTS,scLocate,scAt,applyCpuSetup,giveBoost,shieldBurst,SET,STATS,CERTS:()=>CERTS,UI2:UI,frontItems,onFinish,NET,REMOTES,racers,serverNow,netCreate,netJoin,MAPKEY,HAZ,ZONES,surfAt,pickMap,UI,player,bot,RACE,Ns,start,newRace,TX,TZ,world,heading,useItem,BOXES,SLICKS,ROCKETS,BALLS};

@@ -30,7 +30,7 @@ function parkRemote(r){if(r.S.bailing||r.rag){removeRag(r);r.S.bailing=false;}
   if(world.bodies.indexOf(r.cb)>=0)world.removeBody(r.cb);r.root.visible=false;r.shadow.visible=false;r.shadow2.visible=false;if(r.tag)r.tag.visible=false;if(r.bubble)r.bubble.visible=false;r.active=false;
   const i=racers.indexOf(r);if(i>=0)racers.splice(i,1);}
 function kinematic(r){const b=r.cb;b.type=CANNON.Body.KINEMATIC;b.mass=0;b.updateMassProperties();b.velocity.setZero();}
-function activateRemote(r,info){r.active=true;r.netId=info.id;r.name=info.name;r.snaps=[];r.finished=false;r.finishTime=Infinity;r.auto=false;r.item=null;r.roll=0;
+function activateRemote(r,info){r.active=true;r.netId=info.id;r.name=info.name;r.snaps=[];r.finished=false;r.finishTime=Infinity;r.auto=false;r.item=null;r.roll=0;r.buff=null;r.broll=0;
   setTag(r,info.name,r.mapCol);if(world.bodies.indexOf(r.cb)<0)world.addBody(r.cb);r.root.visible=true;r.shadow.visible=true;kinematic(r);if(racers.indexOf(r)<0)racers.push(r);}
 function hideBot(){for(const r of CPUS)racerOn(r,false);}
 function showBot(){applyCpuSetup();}
@@ -141,6 +141,7 @@ function netPost(){if(!NET.inRace)return;for(const r of REMOTES)if(r.active&&r.n
 function netEvent(m){const r=remoteById(m.id);
   if(m.k==='box'){const b=BOXES[m.i];if(b&&b.t<=0){b.t=4;shatter(b.m.position);if(r&&near(r)>.02)sfx.pickup(near(r));}}
   else if(m.k==='item'&&r&&!r.S.bailing&&ITEMS[m.it]){r.item=m.it;r.roll=0;r.aim=m.a|0;useItem(r);}
+  else if(m.k==='buff'&&r&&!r.S.bailing&&BUFFS[m.it]){r.buff=m.it;r.broll=0;useBuff(r);}
   else if(m.k==='char'&&r&&r.remote&&CHARS[m.c])dressRider(r,CHARS[m.c].pal);
   else if(m.k==='wrap'&&r&&r.remote)applyWrap(r,WRAP[m.w]&&m.w!=='stock'?m.w:null);
   else if(m.k==='burst'&&r&&!r.S.bailing){r.shieldT=Math.max(r.shieldT,.1);shieldBurst(r);}}

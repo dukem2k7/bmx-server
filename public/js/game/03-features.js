@@ -165,7 +165,7 @@ function buildFeatures(){
         for(const r of racers){if(r.S.bailing||r.remote||this.hit.has(r))continue;const p=r.root.position;
           const al=(p.x-TX[k])*DX[k]+(p.z-TZ[k])*DZ[k],lt=(p.x-TX[k])*rx+(p.z-TZ[k])*rz;
           if(Math.abs(lt-s)<.6&&Math.abs(al)<1.9&&Math.abs(p.y+.25-1.05)<.75){this.hit.add(r);
-            if(r.shieldT>0){r.shieldT=0;r.shieldPop=true;}else{r.pendingBail=true;r.hitBy='DARTED!';}}}}};
+            if(!hitBlock(r)){r.pendingBail=true;r.hitBy='DARTED!';}}}}};
     HAZ.push(h);}
   // gift-box kickers
   if(GIFTS.length){const tGift=tex(64,64,(g,w,h)=>{g.fillStyle='#d8222a';g.fillRect(0,0,w,h);g.fillStyle='#ffd21f';g.fillRect(26,0,12,h);g.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<10;i++)g.fillRect(R()*w|0,R()*h|0,3,3);},true);

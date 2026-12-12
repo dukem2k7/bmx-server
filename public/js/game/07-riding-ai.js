@@ -36,13 +36,15 @@ function preStep(r,dt){if(r.remote)return;
   // read back what the collision solver left us with (walls, bales, the other rider)
   let vF=(b.velocity.x*fx+b.velocity.z*fz)*c+b.velocity.y*sn,vL=b.velocity.x*fz-b.velocity.z*fx;
   // pedals: hold W to cruise, mash W to sprint
-  let top=r.auto?r.maxPedal:13+(upg?UPG.top():0)+3.5*r.sprint*(upg?UPG.sprint():1);if(r.offTrack)top*=.78+(upg?UPG.offroad():0);if(sf==='mud')top*=Math.min(.85,.6*(1+(gk-1)*.8));if(S.wh>.15)top*=.93;if(r.boostT>0)top+=7;
+  let top=r.auto?r.maxPedal:13+(upg?UPG.top():0)+3.5*r.sprint*(upg?UPG.sprint():1);if(r.offTrack)top*=.78+(upg?UPG.offroad():0);if(sf==='mud')top*=Math.min(.85,.6*(1+(gk-1)*.8));if(S.wh>.15)top*=.93;if(r.boostT>0)top+=7;top=itemTop(r,top);
   if(S.pedaling)vF+=(vF<0?16:ACC*(upg?UPG.accel():1)*(r.strokeT>0?1.2:1))*Math.max(0,1-vF/top)*dt;
   if(r.boostT>0)vF+=(r.boostF||950)/MASS*dt;
+  if(r.jetT>0)vF+=820/MASS*dt;
   // brake, then reverse if you keep holding it
   if(S.braking){if(vF>.3){vF=Math.max(0,vF-(lin<0?21:17)*(sf==='ice'?.4:1)*(upg?UPG.brake():1)*dt);r.revT=0;}
     else if(racingNow()&&!r.auto){r.revT=(r.revT||0)+dt;if(r.revT>.3&&vF>-3.5)vF-=6*dt;}}else r.revT=0;
   {const dr=(r.offTrack?1.4:.3)+(sf==='mud'?2.6:0)+.0042*vF*vF;vF-=Math.sign(vF)*Math.min(Math.abs(vF),dr*dt);}
+  if(vF>top+.5&&slowed(r))vF-=(vF-top)*Math.min(1,dt*2.2);   // flat tire, plunger, magnet, shrink ray
   vF-=G*sn*.55*dt;
   // turning: a fixed, speed-dependent carve rate (tight when slow, wider when flying)
   const sp=Math.abs(vF);let w=Math.min(.8+sp/1.5,2.3)/(1+sp*.045);if(S.wh>.15)w*=.6;if(oil)w*=.3;else if(sf==='ice')w*=Math.min(1,.6*gk);if(upg)w*=1+(UPG.steer()-1)*.5;
@@ -56,7 +58,7 @@ function preStep(r,dt){if(r.remote)return;
    S.wh=approach(S.wh,wt,(wt===0?3.5:Math.abs(wt)>Math.abs(S.wh)?2.2:3)*dt);}
   {const lt=clamp(-Math.atan(vF*yr/G),-.6,.6)-.2*r.foot;S.lean+=(lt-S.lean)*Math.min(1,dt*8);}
   S.yo*=Math.exp(-dt*11);S.bump*=Math.exp(-dt*8);
-  orient(r,S.yaw+S.yo,th+S.wh,S.lean);
+  orient(r,S.yaw+S.yo+(r.flatT>0?Math.sin(clock*24)*.05:0),th+S.wh,S.lean);
   S.contacts=2;
   {const w0=r.wheels[0],w1=r.wheels[1];w0.contact=S.wh>-.12;w1.contact=S.wh<.12;
    for(const ww of r.wheels){ww.vLong=vF;ww.comp=.03+S.bump;ww.slip=0;}

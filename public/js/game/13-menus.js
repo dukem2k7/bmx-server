@@ -12,7 +12,7 @@ function pageDef(id){switch(id){
   case 'setup':{const opts=['OFF',...RIVAL_KEYS],cpu=(k,l)=>({...choice(k,l,opts),desc:()=>(SET[k]|0)?RIVALS[RIVAL_KEYS[(SET[k]|0)-1]].desc:'NOBODY IN THIS SLOT.',swatch:()=>(SET[k]|0)?RIVALS[RIVAL_KEYS[(SET[k]|0)-1]].col:null});
     return{title:'RACE SETUP',icon:'start',rows:[cpu('cpu1','CPU RIDER 1'),cpu('cpu2','CPU RIDER 2'),cpu('cpu3','CPU RIDER 3'),
       choice('skill','CPU SKILL',['EASY','NORMAL','HARD'],'EASY: RELAXED, NEVER TAKES SHORTCUTS.  HARD: FAST, SHARP AND LOVES A RISK.'),
-      choice('laps','LAPS',['1','3','5'],'HOW MANY LAPS EACH RACE LASTS.'),toggle('items','POWER-UPS','TURN THE ? BOXES ON OR OFF.'),
+      choice('laps','LAPS',['1','3','5'],'HOW MANY LAPS EACH RACE LASTS.'),toggle('items','POWER-UPS','TURN THE ? BOXES AND GOLD BUFF CRATES ON OR OFF.'),
       action('START RACE',()=>pickMap(UI.setupMap||MAPKEY),'LET\'S GO!',()=>MAPINFO[UI.setupMap||MAPKEY].name)]};}
   case 'sound':return{title:'SOUND SETTINGS',icon:'sound',rows:[slider('master','MASTER VOLUME','HOW LOUD THE WHOLE GAME IS.'),slider('music','MUSIC VOLUME','THE CHEESY RACING TUNES.'),slider('sfx','EFFECTS VOLUME','BIKES, CRASHES, ITEMS AND MENU SOUNDS.'),
     toggle('mute','MUTE ALL','SILENCE EVERYTHING.'),action('TEST SOUND',()=>{audioInit();applySound();sfx.win();},'PLAYS A SHORT JINGLE AT THE CURRENT VOLUME.')]};
@@ -50,7 +50,7 @@ function serverTest(){const u=netURL();if(!u){UI.testRes='NO ADDRESS';return;}UI
   ws.onerror=()=>{clearTimeout(to);UI.testRes='FAILED';};}
 function confirmBox(title,text,yes){UI.confirm={title,text,yes,sel:1};}
 const BIND_ROWS=[['up','{LS} UP','LEAN FORWARD / FLIP'],['down','{LS} DOWN','LEAN BACK / WHEELIE'],['left','{LS} LEFT','STEER / SPIN'],['right','{LS} RIGHT','STEER / SPIN'],['cross','{x}','PEDAL'],['circle','{o}','BUNNY HOP'],['square','{sq}','BRAKE / REVERSE'],
-  ['triangle','{tri}','USE POWER-UP'],['l1','{L1}','SUPERMAN'],['r1','{R1}','TAILWHIP'],['l2','{L2}','BARSPIN'],['r2','{R2}','NO-HANDER'],['start','{ST}','PAUSE'],['select','{SEL}','BACK ON TRACK']];
+  ['triangle','{tri}','WEAPON (TAP) / BUFF (HOLD)'],['l1','{L1}','SUPERMAN'],['r1','{R1}','TAILWHIP'],['l2','{L2}','BARSPIN'],['r2','{R2}','NO-HANDER'],['start','{ST}','PAUSE'],['select','{SEL}','BACK ON TRACK']];
 
 // the list of things you can pick on the current screen (menus + mouse use this)
 function frontItems(){if(RACE.state!=='title')return null;const s=UI.sub;
